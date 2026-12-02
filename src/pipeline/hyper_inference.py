@@ -1,8 +1,8 @@
 """
-High-Resolution Hyper Inference Pipeline (SAHI Architecture).
+Pipeline de Hiper-Inferência em Alta Resolução (Arquitetura SAHI).
 
-Integrates spatial slicing, batched model evaluation, global coordinate re-projection,
-and multi-tile NMS fusion to solve the small-object vanishing problem.
+Integra fatiamento espacial, avaliação em lote pelo modelo, reprojeção de coordenadas globais
+e fusão NMS multi-tile para resolver o problema do desaparecimento de objetos pequenos.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from src.domain.entities import BoundingBox, Detection
 
 @dataclass(frozen=True)
 class PipelineResult:
-    """Summary output of a hyper-inference execution."""
+    """Resultado resumido de uma execução de hiper-inferência."""
     detections: List[Detection]
     num_tiles_processed: int
     elapsed_seconds: float
@@ -30,8 +30,8 @@ class PipelineResult:
 
 class HyperInferencePipeline:
     """
-    SAHI (Slicing Aided Hyper Inference) Pipeline.
-    Orchestrates high-resolution object detection for microscopic pests.
+    Pipeline SAHI (Slicing Aided Hyper Inference).
+    Orquestra a detecção de objetos em alta resolução para pragas microscópicas.
     """
 
     def __init__(
@@ -55,15 +55,15 @@ class HyperInferencePipeline:
         evaluate_full_image: Optional[bool] = None
     ) -> PipelineResult:
         """
-        Executes complete SAHI pipeline on a high-resolution image.
+        Executa o pipeline SAHI completo em uma imagem de alta resolução.
         
         Args:
-            image: High-resolution image (H, W, 3) BGR/RGB numpy array.
-            conf_threshold: Minimum confidence score.
-            evaluate_full_image: If True, also includes a full-image pass. If None, respects slicer.include_full_image.
+            image: Array numpy BGR/RGB da imagem de alta resolução (H, W, 3).
+            conf_threshold: Score mínimo de confiança.
+            evaluate_full_image: Se True, inclui também uma passada na imagem inteira. Se None, respeita slicer.include_full_image.
             
         Returns:
-            PipelineResult containing consolidated detections and execution profiling.
+            PipelineResult contendo detecções consolidadas e profiling de execução.
         """
         if image is None or getattr(image, "size", 0) == 0:
             return PipelineResult(
@@ -80,7 +80,7 @@ class HyperInferencePipeline:
         windows = self.slicer.generate_windows(image.shape)
         raw_detections: List[Detection] = []
 
-        # 1. Process sliced tiles in batches for hardware throughput
+        # 1. Processa tiles fatiados em lotes para melhor throughput de hardware
         for i in range(0, len(windows), self.batch_size):
             batch_windows = windows[i:i + self.batch_size]
             batch_crops = [self.slicer.crop_tile(image, win) for win in batch_windows]
@@ -93,13 +93,13 @@ class HyperInferencePipeline:
                 )
                 raw_detections.extend(global_dets)
 
-        # 2. Optional full-image context pass
+        # 2. Passada opcional de contexto na imagem inteira
         should_eval_full = self.slicer.include_full_image if evaluate_full_image is None else evaluate_full_image
         if should_eval_full:
             full_img_dets = self.detector.predict(image, conf_threshold=conf_threshold)
             raw_detections.extend(full_img_dets)
 
-        # 3. Post-process with Global NMS, Weighted Box Fusion, or Border-Aware Box Fusion across tile boundaries
+        # 3. Pós-processamento com Global NMS, Weighted Box Fusion ou Border-Aware Box Fusion entre limites de tiles
         if self.use_box_fusion == "wbf":
             fused_detections = weighted_boxes_fusion(raw_detections, iou_threshold=self.global_nms_iou)
         elif self.use_box_fusion in (True, "border_aware", "babf"):
@@ -121,16 +121,16 @@ class HyperInferencePipeline:
 
 class StandardResizePipeline:
     """
-    Standard naive detection pipeline that resizes the whole high-res image
-    directly into standard detector input size (e.g. 640x640).
-    Used as an empirical baseline to demonstrate the Small Object Detection problem.
+    Pipeline de detecção ingênuo padrão que redimensiona toda a imagem de alta resolução
+    diretamente para o tamanho de entrada padrão do detector (ex.: 640x640).
+    Usado como linha de base empírica para demonstrar o problema de Small Object Detection.
     """
 
     def __init__(self, detector: BaseDetector, target_size: Tuple[int, int] = (640, 640)) -> None:
         """
         Args:
-            detector: Detection model instance.
-            target_size: Tuple (target_width, target_height) for downsampling.
+            detector: Instância do modelo de detecção.
+            target_size: Tupla (target_width, target_height) para downsampling.
         """
         if target_size[0] <= 0 or target_size[1] <= 0:
             raise ValueError(f"target_size dimensions must be positive, got: {target_size}")
@@ -150,13 +150,13 @@ class StandardResizePipeline:
         start_time = time.perf_counter()
         orig_h, orig_w = image.shape[:2]
 
-        # Downsample high-res image to detector's input dimensions (width, height)
+        # Reduz a resolução da imagem para as dimensões de entrada do detector (width, height)
         resized = cv2.resize(image, self.target_size, interpolation=cv2.INTER_AREA)
 
-        # Predict on resized image
+        # Prediz na imagem redimensionada
         downscaled_dets = self.detector.predict(resized, conf_threshold=conf_threshold)
 
-        # Scale detected boxes back to original high-res canvas coordinates
+        # Reescalona as boxes detectadas de volta para as coordenadas originais do canvas de alta resolução
         scale_x = orig_w / float(self.target_size[0])
         scale_y = orig_h / float(self.target_size[1])
 

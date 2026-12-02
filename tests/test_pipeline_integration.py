@@ -1,5 +1,5 @@
 """
-Integration tests for HyperInferencePipeline and ONNX Edge detector.
+Testes de integração para HyperInferencePipeline e detector ONNX Edge.
 """
 
 from pathlib import Path
@@ -29,7 +29,7 @@ def test_hyper_inference_pipeline_execution():
     assert result.fps > 0.0
     assert len(result.detections) > 0
 
-    # Detections should have valid coordinates within the canvas
+    # Detecções devem ter coordenadas válidas dentro do canvas
     h, w = img.shape[:2]
     for det in result.detections:
         assert 0 <= det.bbox.xmin < det.bbox.xmax <= w
@@ -38,7 +38,7 @@ def test_hyper_inference_pipeline_execution():
 
 def test_onnx_edge_pipeline_integration(tmp_path: Path):
     onnx_file = tmp_path / "test_mini.onnx"
-    # Generate minimal valid ONNX graph
+    # Gera grafo ONNX mínimo válido
     ModelExporter.generate_minimal_onnx_fixture(onnx_file, num_classes=3)
     assert onnx_file.exists()
 
@@ -59,7 +59,7 @@ def test_pipelines_empty_and_none_image_handling():
     sahi_pipeline = HyperInferencePipeline(detector=detector, slicer=slicer)
     resize_pipeline = StandardResizePipeline(detector=detector)
 
-    # SAHI with None and empty
+    # SAHI com None e imagem vazia
     res_none = sahi_pipeline.run(None)
     assert res_none.detections == []
     assert res_none.num_tiles_processed == 0
@@ -68,7 +68,7 @@ def test_pipelines_empty_and_none_image_handling():
     assert res_empty.detections == []
     assert res_empty.num_tiles_processed == 0
 
-    # StandardResize with None and empty
+    # StandardResize com None e imagem vazia
     res_r_none = resize_pipeline.run(None)
     assert res_r_none.detections == []
     assert res_r_none.num_tiles_processed == 0
@@ -92,7 +92,7 @@ def test_hyper_inference_pipeline_respects_slicer_include_full_image():
     pipeline = HyperInferencePipeline(detector=detector, slicer=slicer_no_full)
 
     img = np.zeros((1000, 1000, 3), dtype=np.uint8)
-    # When evaluate_full_image is None, it should respect slicer_no_full.include_full_image (False)
+    # Quando evaluate_full_image for None, deve respeitar slicer_no_full.include_full_image (False)
     res = pipeline.run(img, evaluate_full_image=None)
     assert isinstance(res.detections, list)
 
@@ -114,23 +114,23 @@ def test_onnx_detector_preprocess_handles_grayscale_and_rgba(tmp_path: Path):
     ModelExporter.generate_minimal_onnx_fixture(onnx_file, num_classes=3)
     detector = ONNXDetector(onnx_file)
 
-    # 2D grayscale
+    # Grayscale 2D
     gray_img = np.ones((480, 640), dtype=np.uint8) * 128
     tensor_gray, scale, pad = detector._preprocess(gray_img)
     assert tensor_gray.shape == (1, 3, 640, 640)
 
-    # 4-channel RGBA
+    # RGBA de 4 canais
     rgba_img = np.ones((480, 640, 4), dtype=np.uint8) * 200
     tensor_rgba, scale, pad = detector._preprocess(rgba_img)
     assert tensor_rgba.shape == (1, 3, 640, 640)
 
 
 def test_onnx_detector_static_batch_fallback(tmp_path: Path):
-    # Test that when has_dynamic_batch is False, predict_batch runs sequentially without crashing
+    # Testa que quando has_dynamic_batch é False, predict_batch executa sequencialmente sem falhar
     onnx_file = tmp_path / "test_static.onnx"
     ModelExporter.generate_minimal_onnx_fixture(onnx_file, num_classes=3)
     detector = ONNXDetector(onnx_file)
-    # Simulate static batch model
+    # Simula modelo com batch estático
     detector.has_dynamic_batch = False
 
     images = [
@@ -163,11 +163,11 @@ def test_pest_visualizer_create_side_by_side_proxy():
 
     banner = PestVisualizer.create_side_by_side_proxy(large_img, dets1, dets2, target_display_width=1200)
     assert banner is not None
-    # Each panel was scaled down to 600w, total 1200w
+    # Cada painel foi reduzido para 600 de largura, total 1200 de largura
     assert banner.shape[1] == 1200
     assert banner.shape[0] > 0
 
-    # Test create_side_by_side_comparison calls proxy
+    # Testa se create_side_by_side_comparison chama o proxy
     comp = PestVisualizer.create_side_by_side_comparison(large_img, dets1, dets2, target_display_width=1200)
     assert comp.shape == banner.shape
 
@@ -222,11 +222,11 @@ def test_streamlit_app_caching_and_sample_switching():
 
     initial_plant_id = at.session_state["inference_cache"]["plant_id"]
 
-    # Select another sample
+    # Seleciona outra amostra
     found_sb = False
     for sb in at.sidebar.selectbox:
         if "Caso de Estudo" in sb.label:
-            # Pick a different key
+            # Escolhe uma chave diferente
             other_key = "T3" if initial_plant_id != "PLANTA_T3" else "T1"
             sb.select(other_key)
             found_sb = True

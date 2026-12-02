@@ -1,6 +1,6 @@
 """
-Core interfaces and abstract protocols defining the contracts for detectors,
-slicers, dataset splitters, and model exporters (Clean Architecture / Dependency Inversion).
+Interfaces centrais e protocolos abstratos que definem os contratos para detectors,
+slicers, dataset splitters e model exporters (Clean Architecture / Dependency Inversion).
 """
 
 from __future__ import annotations
@@ -14,46 +14,46 @@ from src.domain.entities import Detection, TileWindow, LeafSample
 @runtime_checkable
 class BaseDetector(Protocol):
     """
-    Protocol defining the detection engine contract.
-    Decouples high-level pipelines (SAHI) from low-level models (YOLO, ONNX, Torch).
+    Protocolo que define o contrato do motor de detecção.
+    Desacopla pipelines de alto nível (SAHI) de modelos de baixo nível (YOLO, ONNX, Torch).
     """
     @property
     def model_name(self) -> str:
-        """Returns model identifier."""
+        """Retorna o identificador do modelo."""
         ...
 
     def predict(self, image: np.ndarray, conf_threshold: float = 0.25) -> List[Detection]:
         """
-        Runs object detection on a single image (H, W, C) uint8 RGB/BGR.
+        Executa detecção de objetos em uma única imagem (H, W, C) uint8 RGB/BGR.
         """
         ...
 
     def predict_batch(self, images: Sequence[np.ndarray], conf_threshold: float = 0.25) -> List[List[Detection]]:
         """
-        Runs vectorized/batched inference on a sequence of image tiles.
+        Executa inferência vetorizada/em lote (batch) sobre uma sequência de tiles da imagem.
         """
         ...
 
 
 class BaseSlicer(ABC):
     """
-    Abstract contract for spatial image slicing (SAHI-style tiling).
+    Contrato abstrato para fatiamento espacial de imagens (tiling estilo SAHI).
     """
     @abstractmethod
     def generate_windows(self, image_shape: Tuple[int, int, ...]) -> List[TileWindow]:
-        """Generates tiling grid with specified overlap and boundary handling."""
+        """Gera grade de tiling com sobreposição especificada e tratamento de bordas."""
         pass
 
     @abstractmethod
     def crop_tile(self, image: np.ndarray, window: TileWindow) -> np.ndarray:
-        """Extracts the image slice corresponding to window."""
+        """Extrai a fatia da imagem correspondente à janela."""
         pass
 
 
 class BaseDatasetSplitter(ABC):
     """
-    Abstract contract for dataset splitting ensuring scientific integrity
-    against pseudoreplication and data leakage.
+    Contrato abstrato para divisão de datasets garantindo integridade científica
+    contra pseudorrepetição e data leakage.
     """
     @abstractmethod
     def split(
@@ -64,6 +64,6 @@ class BaseDatasetSplitter(ABC):
         seed: int = 42
     ) -> List[Tuple[List[LeafSample], List[LeafSample]]]:
         """
-        Splits dataset into list of (train_samples, validation_samples) folds.
+        Divide o dataset em uma lista de folds (train_samples, validation_samples).
         """
         pass

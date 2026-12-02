@@ -1,8 +1,8 @@
 """
-End-to-End Agronomic Benchmark: Standard Resize vs SAHI Tiling.
+Benchmark Agronômico Ponta a Ponta: Redimensionamento Padrão vs SAHI Tiling.
 
-Empirically demonstrates the resolution collapse of millimeter-scale pests
-under standard resizing, proving why SAHI is essential for high-resolution cameras.
+Demonstra empiricamente o colapso de resolução de pragas em escala milimétrica
+sob redimensionamento padrão, comprovando por que o SAHI é essencial para câmeras de alta resolução.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import cv2
 
-# Ensure project root in sys.path
+# Garante a raiz do projeto no sys.path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
@@ -35,7 +35,7 @@ def run_comprehensive_benchmark():
     output_dir = PROJECT_ROOT / "output"
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Generate Synthetic Evaluation Dataset (12 leaves across 4 biological plants)
+    # 1. Gera Dataset Sintético de Avaliação (12 folhas em 4 plantas biológicas)
     generator = SyntheticVinePestGenerator(seed=42)
     dataset_samples = []
     dataset_images = []
@@ -62,14 +62,14 @@ def run_comprehensive_benchmark():
     print(f" -> Total de amostras: {len(dataset_samples)}")
     print(f" -> Total de pragas (Ground Truth): {total_gt}")
 
-    # 2. Setup Detectors and Pipelines
+    # 2. Configura Detectores e Pipelines
     detector = ReferenceMorphologyDetector()
     slicer = SAHISlicer(slice_height=640, slice_width=640, overlap_height_ratio=0.20, overlap_width_ratio=0.20)
 
     sahi_pipeline = HyperInferencePipeline(detector=detector, slicer=slicer, global_nms_iou=0.45, use_box_fusion=True)
     resize_pipeline = StandardResizePipeline(detector=detector)
 
-    # 3. Evaluate Standard Resize Pipeline
+    # 3. Avalia o Pipeline de Redimensionamento Padrão
     print("\n[2/4] Executando Método Convencional (Redimensionamento Direto para 640x640)...")
     resize_preds = []
     t0 = time.perf_counter()
@@ -81,7 +81,7 @@ def run_comprehensive_benchmark():
     gts = [s.ground_truth for s in dataset_samples]
     resize_report = evaluate_detections(resize_preds, gts)
 
-    # 4. Evaluate SAHI Tiling Pipeline
+    # 4. Avalia o Pipeline SAHI Tiling
     print("\n[3/4] Executando Método Proposto (SAHI: Fatiamento em Tiles com Resolução Óptica 100%)...")
     sahi_preds = []
     t0 = time.perf_counter()
@@ -92,7 +92,7 @@ def run_comprehensive_benchmark():
 
     sahi_report = evaluate_detections(sahi_preds, gts)
 
-    # 5. Save visual comparison of the most infested sample
+    # 5. Salva comparação visual da amostra mais infestada
     print("\n[4/4] Gerando artefatos visuais e gráficos fitossanitários...")
     worst_idx = np.argmax([len(s.ground_truth) for s in dataset_samples])
     comp_banner = PestVisualizer.create_side_by_side_comparison(
@@ -105,13 +105,13 @@ def run_comprehensive_benchmark():
     cv2.imwrite(str(comp_path), comp_banner)
     print(f" -> Imagem comparativa salva em: {comp_path}")
 
-    # Fitosanitary SPAD correlation plot
+    # Gráfico fitossanitário de correlação SPAD
     agro_report = AgronomicPestAnalyzer.analyze_dataset_correlation(dataset_samples, sahi_preds)
     plot_path = output_dir / "correlacao_spad_pragas.png"
     PestVisualizer.plot_agronomic_correlation(dataset_samples, agro_report, plot_path)
     print(f" -> Gráfico de correlação SPAD salvo em: {plot_path}")
 
-    # 6. Print Benchmark Summary Table
+    # 6. Imprime Tabela Resumo do Benchmark
     print("\n" + "=" * 75)
     print(" RESULTADOS CONSOLIDADOS DO BENCHMARK")
     print("=" * 75)

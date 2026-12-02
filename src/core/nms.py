@@ -1,10 +1,10 @@
 """
-Vectorized Non-Maximum Suppression (NMS) and Box Fusion Engine.
+Motor Vetorizado de Non-Maximum Suppression (NMS) e Fusão de Caixas.
 
-Memory Architecture Notes for C Programmers:
-- NumPy arrays are row-major contiguous C-arrays (C_CONTIGUOUS).
-- Slicing creates views into existing RAM buffers without malloc/memcpy.
-- Vectorized broadcasting replaces O(N^2) pointer loops with optimized SIMD instructions (AVX2/AVX-512).
+Notas de Arquitetura de Memória para Programadores C:
+- Arrays NumPy são arrays C contíguos em row-major (C_CONTIGUOUS).
+- O fatiamento (slicing) cria views nos buffers de RAM existentes sem malloc/memcpy.
+- O broadcasting vetorizado substitui loops O(N^2) com ponteiros por instruções SIMD otimizadas (AVX2/AVX-512).
 """
 
 from __future__ import annotations
@@ -21,27 +21,27 @@ def nms_numpy(
     iou_threshold: float = 0.5
 ) -> np.ndarray:
     """
-    Standard greedy Non-Maximum Suppression using vectorized NumPy operations.
+    Non-Maximum Suppression guloso padrão usando operações NumPy vetorizadas.
     
     Args:
-        boxes: Array of shape (N, 4) with [xmin, ymin, xmax, ymax].
-        scores: Array of shape (N,) with confidence scores.
-        iou_threshold: Jaccard overlap threshold for suppression.
+        boxes: Array de shape (N, 4) com [xmin, ymin, xmax, ymax].
+        scores: Array de shape (N,) com scores de confiança.
+        iou_threshold: Limiar de sobreposição de Jaccard para supressão.
         
     Returns:
-        Array of selected indices sorted by decreasing confidence.
+        Array de índices selecionados ordenados por confiança decrescente.
     """
     if len(boxes) == 0:
         return np.array([], dtype=np.int64)
 
-    # In C terms: float* x1 = boxes[:, 0], etc.
+    # Em termos de C: float* x1 = boxes[:, 0], etc.
     x1 = boxes[:, 0]
     y1 = boxes[:, 1]
     x2 = boxes[:, 2]
     y2 = boxes[:, 3]
 
     areas = np.maximum(0.0, x2 - x1) * np.maximum(0.0, y2 - y1)
-    # argsort returns indices that would sort the array descending
+    # argsort retorna índices que ordenariam o array de forma decrescente
     order = np.argsort(scores)[::-1]
 
     keep: List[int] = []
@@ -52,7 +52,7 @@ def nms_numpy(
         if order.size == 1:
             break
 
-        # Compute intersection of top candidate with remaining candidates
+        # Calcula interseção do candidato principal com os candidatos restantes
         xx1 = np.maximum(x1[i], x1[order[1:]])
         yy1 = np.maximum(y1[i], y1[order[1:]])
         xx2 = np.minimum(x2[i], x2[order[1:]])
@@ -65,9 +65,9 @@ def nms_numpy(
         union = areas[i] + areas[order[1:]] - inter
         iou = np.where(union > 0, inter / union, 0.0)
 
-        # Keep only elements with IoU less than or equal to threshold
+        # Mantém apenas elementos com IoU menor ou igual ao limiar
         remaining_indices = np.where(iou <= iou_threshold)[0]
-        # Offset by 1 because order[0] was the current pivot
+        # Desloca em 1 porque order[0] era o pivô atual
         order = order[remaining_indices + 1]
 
     return np.array(keep, dtype=np.int64)
@@ -82,20 +82,20 @@ def soft_nms_numpy(
     method: str = "gaussian"
 ) -> Tuple[np.ndarray, np.ndarray]:
     """
-    Soft-NMS algorithm (Bodla et al., 2017).
-    Instead of completely eliminating overlapping candidates, dampens confidence scores.
-    Especially effective in high-density insect clusters (e.g., Planococcus citri colonies).
+    Algoritmo Soft-NMS (Bodla et al., 2017).
+    Em vez de eliminar completamente candidatos sobrepostos, atenua os scores de confiança.
+    Especialmente eficaz em aglomerados de insetos de alta densidade (ex.: colônias de Planococcus citri).
     
     Args:
-        boxes: Array of shape (N, 4).
-        scores: Array of shape (N,).
-        iou_threshold: Overlap threshold for linear decay.
-        sigma: Variance parameter for gaussian decay.
-        score_threshold: Pruning threshold for decayed scores.
-        method: "gaussian" or "linear".
+        boxes: Array de shape (N, 4).
+        scores: Array de shape (N,).
+        iou_threshold: Limiar de sobreposição para decaimento linear.
+        sigma: Parâmetro de variância para decaimento gaussiano.
+        score_threshold: Limiar de poda para scores atenuados.
+        method: "gaussian" ou "linear".
         
     Returns:
-        Tuple of (selected_indices, updated_scores).
+        Tupla (selected_indices, updated_scores).
     """
     if method not in ("gaussian", "linear"):
         raise ValueError(f"Unknown Soft-NMS method: '{method}'. Supported methods are 'gaussian' and 'linear'.")
@@ -118,9 +118,9 @@ def soft_nms_numpy(
     keep_scores: List[float] = []
 
     for i in range(N):
-        # Find index of max score in remaining items [i:N]
+        # Encontra índice do maior score nos itens restantes [i:N]
         max_pos = i + int(np.argmax(s[i:]))
-        # Swap current item with max item (in-place swap like in C)
+        # Troca item atual pelo item máximo (troca in-place como em C)
         b[[i, max_pos]] = b[[max_pos, i]]
         s[[i, max_pos]] = s[[max_pos, i]]
         areas[[i, max_pos]] = areas[[max_pos, i]]
@@ -128,13 +128,13 @@ def soft_nms_numpy(
 
         pos = i
         if s[pos] < score_threshold:
-            # Since s[pos] is the maximum among remaining items, all subsequent scores are below threshold
+            # Como s[pos] é o máximo entre os itens restantes, todos os scores subsequentes estão abaixo do limiar
             break
 
         keep_indices.append(int(orig_indices[pos]))
         keep_scores.append(float(s[pos]))
 
-        # Compute IoU of pivot box with all subsequent boxes
+        # Calcula IoU da box pivô com todas as boxes subsequentes
         xx1 = np.maximum(b[pos, 0], b[pos + 1:, 0])
         yy1 = np.maximum(b[pos, 1], b[pos + 1:, 1])
         xx2 = np.minimum(b[pos, 2], b[pos + 1:, 2])
@@ -146,7 +146,7 @@ def soft_nms_numpy(
         union = areas[pos] + areas[pos + 1:] - inter
         iou = np.where(union > 0, inter / union, 0.0)
 
-        # Decay scores
+        # Atenua scores
         if method == "gaussian":
             decay = np.exp(-(iou ** 2) / sigma)
         else:  # linear
@@ -162,9 +162,9 @@ def weighted_boxes_fusion(
     iou_threshold: float = 0.55
 ) -> List[Detection]:
     """
-    Weighted Boxes Fusion (WBF) across overlapping tiles in SAHI.
-    Averaging bounding box coordinates weighted by their confidence
-    yields sub-pixel localization accuracy when combining adjacent tile cuts.
+    Weighted Boxes Fusion (WBF) entre tiles sobrepostos no SAHI.
+    Calcular a média das coordenadas das bounding boxes ponderada pela confiança
+    oferece precisão de localização sub-pixel ao combinar recortes de tiles adjacentes.
     """
     if not (0.0 <= iou_threshold <= 1.0):
         raise ValueError(f"iou_threshold must be in [0.0, 1.0], got: {iou_threshold}")
@@ -172,13 +172,13 @@ def weighted_boxes_fusion(
     if len(detections) <= 1:
         return list(detections)
 
-    # Group detections by class
+    # Agrupa detecções por classe
     classes = set(d.class_id for d in detections)
     final_detections: List[Detection] = []
 
     for cid in classes:
         c_dets = [d for d in detections if d.class_id == cid]
-        # Sort descending by confidence
+        # Ordena de forma decrescente por confiança
         c_dets.sort(key=lambda d: d.confidence, reverse=True)
 
         clusters: List[List[Detection]] = []
@@ -186,7 +186,7 @@ def weighted_boxes_fusion(
         for d in c_dets:
             matched = False
             for cluster in clusters:
-                # Compare with cluster representative (first element)
+                # Compara com o representante do cluster (primeiro elemento)
                 if d.bbox.iou(cluster[0].bbox) >= iou_threshold:
                     cluster.append(d)
                     matched = True
@@ -194,7 +194,7 @@ def weighted_boxes_fusion(
             if not matched:
                 clusters.append([d])
 
-        # Fuse each cluster
+        # Funde cada cluster
         for cluster in clusters:
             if len(cluster) == 1:
                 final_detections.append(cluster[0])
@@ -208,13 +208,13 @@ def weighted_boxes_fusion(
             xmaxs = np.array([item.bbox.xmax for item in cluster], dtype=np.float64)
             ymaxs = np.array([item.bbox.ymax for item in cluster], dtype=np.float64)
 
-            # Weighted average coordinates
+            # Média ponderada das coordenadas
             fused_xmin = float(np.sum(xmins * weights) / w_sum)
             fused_ymin = float(np.sum(ymins * weights) / w_sum)
             fused_xmax = float(np.sum(xmaxs * weights) / w_sum)
             fused_ymax = float(np.sum(ymaxs * weights) / w_sum)
 
-            # Confidence is max confidence or weighted confidence with bonus for consensus
+            # A confiança é a confiança máxima ou confiança ponderada com bônus por consenso
             fused_conf = float(max(d.confidence for d in cluster))
 
             fused_box = BoundingBox(
@@ -243,32 +243,32 @@ def border_aware_box_fusion(
     area_ratio_threshold: float = 0.80
 ) -> List[Detection]:
     """
-    Border-Aware Box Fusion (BABF) across overlapping tiles in SAHI.
+    Border-Aware Box Fusion (BABF) entre tiles sobrepostos no SAHI.
     
-    Solves two critical failure modes in high-resolution agricultural pest detection:
-    1. Edge-Truncated Duplications & Distortions:
-       When a pest is sliced by a tile boundary, a partial/truncated detection
-       is produced. Standard WBF either drops the match (IoU < threshold) leading to
-       duplicate partials, or naively averages coordinates, which pulls the boundary
-       inward and shrinks the insect box.
-       BABF detects containment (intersection / min_area >= containment_threshold)
-       and guards the outer physical boundaries (min xmin/ymin, max xmax/ymax).
+    Resolve dois modos críticos de falha na detecção agrícola de pragas em alta resolução:
+    1. Duplicações e Distorções Truncadas na Borda:
+       Quando uma praga é cortada pelo limite de um tile, é produzida uma detecção
+       parcial/truncada. O WBF padrão ou descarta a correspondência (IoU < threshold),
+       gerando duplicatas parciais, ou faz média ingênua das coordenadas, puxando a borda
+       para dentro e encolhendo a caixa do inseto.
+       O BABF detecta contenção (intersection / min_area >= containment_threshold)
+       e protege os limites físicos externos (min xmin/ymin, max xmax/ymax).
        
-    2. Dense Colony Preservation:
-       In dense insect clusters (e.g., Planococcus citri colonies), adjacent distinct
-       nymphs/adults with low overlap (IoU < iou_threshold and containment < threshold)
-       are strictly preserved as distinct entities without collapsing into a single box.
+    2. Preservação de Colônias Densas:
+       Em aglomerados densos de insetos (ex.: colônias de Planococcus citri), ninfas/adultos
+       distintos adjacentes com baixa sobreposição (IoU < iou_threshold e containment < threshold)
+       são estritamente preservados como entidades distintas sem colapsar em uma única caixa.
        
     Args:
-        detections: List of candidate Detection entities.
-        iou_threshold: Intersection-over-Union threshold for similar-sized boxes (0.0 to 1.0).
-        containment_threshold: Intersection-over-Area (IoA) threshold on the smaller box
-                               to identify edge-truncated duplicates (0.0 to 1.0).
-        area_ratio_threshold: Ratio between min and max area below which the smaller detection
-                              is treated as edge-truncated rather than an unclipped duplicate.
+        detections: Lista de entidades Detection candidatas.
+        iou_threshold: Limiar de Intersection-over-Union para caixas de tamanho similar (0.0 a 1.0).
+        containment_threshold: Limiar de Intersection-over-Area (IoA) na caixa menor
+                               para identificar duplicatas truncadas na borda (0.0 a 1.0).
+        area_ratio_threshold: Razão entre área mínima e máxima abaixo da qual a detecção menor
+                              é tratada como truncada na borda em vez de duplicata não recortada.
                               
     Returns:
-        Consolidated List of Detection entities, sorted descending by confidence.
+        Lista consolidada de entidades Detection, ordenada de forma decrescente por confiança.
     """
     if not (0.0 <= iou_threshold <= 1.0):
         raise ValueError(f"iou_threshold must be in [0.0, 1.0], got: {iou_threshold}")
@@ -323,7 +323,7 @@ def border_aware_box_fusion(
                     primary.extend(clusters[idx])
                     del clusters[idx]
 
-        # Fuse each cluster
+        # Funde cada cluster
         fused_class_dets: List[Detection] = []
         for cluster in clusters:
             if len(cluster) == 1:
@@ -341,13 +341,13 @@ def border_aware_box_fusion(
             w_sum = max(float(np.sum(weights)), 1e-8)
 
             if has_truncated_box:
-                # Border-guard: protect outer boundary from being shrunken by truncated slice
+                # Proteção de borda: impede que o limite externo seja encolhido por uma fatia truncada
                 fused_xmin = float(min(item.bbox.xmin for item in cluster))
                 fused_ymin = float(min(item.bbox.ymin for item in cluster))
                 fused_xmax = float(max(item.bbox.xmax for item in cluster))
                 fused_ymax = float(max(item.bbox.ymax for item in cluster))
             else:
-                # Sub-pixel weighted average for unclipped, similar-sized boxes
+                # Média ponderada sub-pixel para caixas não recortadas e de tamanho similar
                 xmins = np.array([item.bbox.xmin for item in cluster], dtype=np.float64)
                 ymins = np.array([item.bbox.ymin for item in cluster], dtype=np.float64)
                 xmaxs = np.array([item.bbox.xmax for item in cluster], dtype=np.float64)
@@ -376,7 +376,7 @@ def border_aware_box_fusion(
                 )
             )
 
-        # Post-fusion check: ensure no residual contained boxes remain across clusters
+        # Verificação pós-fusão: garante que nenhuma caixa residual contida permaneça entre clusters
         fused_class_dets.sort(key=lambda d: d.confidence, reverse=True)
         consolidated: List[Detection] = []
         for fd in fused_class_dets:
@@ -410,7 +410,7 @@ def apply_nms(
     class_agnostic: bool = False
 ) -> List[Detection]:
     """
-    High-level NMS utility accepting domain Detection entities.
+    Utilitário de NMS de alto nível que aceita entidades Detection do domínio.
     """
     if len(detections) <= 1:
         return list(detections)
@@ -421,7 +421,7 @@ def apply_nms(
         keep = nms_numpy(boxes, scores, iou_threshold)
         return [detections[i] for i in keep]
 
-    # Class-aware NMS
+    # NMS ciente de classe (class-aware)
     unique_classes = set(d.class_id for d in detections)
     kept_detections: List[Detection] = []
 

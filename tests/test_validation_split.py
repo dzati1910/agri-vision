@@ -1,5 +1,5 @@
 """
-Unit tests for Anti-Leakage Dataset Splitter (Anti-Pseudoreplication).
+Testes unitários para o Divisor de Dataset Anti-Vazamento (Anti-Pseudorrepetição).
 """
 
 import pytest
@@ -9,7 +9,7 @@ from src.data.validation_split import PlantIDGroupSplitter
 
 
 def test_plant_id_group_kfold_zero_leakage():
-    # 6 plants, 3 leaves per plant = 18 samples
+    # 6 plantas, 3 folhas por planta = 18 amostras
     samples = []
     for p_idx in range(1, 7):
         pid = f"PLANTA_{p_idx:02d}"
@@ -33,7 +33,7 @@ def test_plant_id_group_kfold_zero_leakage():
         train_plants = set(s.plant_id for s in train_set)
         val_plants = set(s.plant_id for s in val_set)
 
-        # Scientific anti-pseudoreplication invariant:
+        # Invariante científico de anti-pseudorrepetição:
         assert train_plants.isdisjoint(val_plants), f"Data leakage in fold {fold_idx}!"
 
         audit = PlantIDGroupSplitter.audit_data_leakage(train_set, val_set)
@@ -42,7 +42,7 @@ def test_plant_id_group_kfold_zero_leakage():
 
 
 def test_naive_split_detects_leakage():
-    # 4 plants, 5 leaves per plant = 20 samples
+    # 4 plantas, 5 folhas por planta = 20 amostras
     samples = []
     for p_idx in range(1, 5):
         pid = f"PLANTA_{p_idx:02d}"
@@ -61,17 +61,17 @@ def test_naive_split_detects_leakage():
     naive = comparison["naive_random_split"]
     group = comparison["strict_group_split"]
 
-    # Naive split leaks plants across train and val
+    # Split ingênuo vaza plantas entre treino e validação
     assert naive["leaked_plant_count"] > 0
     assert naive["is_scientifically_sound"] is False
 
-    # Group split eliminates leakage completely
+    # Group split elimina o vazamento completamente
     assert group["leaked_plant_count"] == 0
     assert group["is_scientifically_sound"] is True
 
 
 def test_split_insufficient_groups_raises():
-    # Only 2 plants, but requesting 5 folds
+    # Apenas 2 plantas, mas solicitando 5 folds
     samples = [
         LeafSample(sample_id="L1", plant_id="P1", treatment="T0", spad_reading=45.0, image_shape=(100, 100, 3)),
         LeafSample(sample_id="L2", plant_id="P2", treatment="T0", spad_reading=45.0, image_shape=(100, 100, 3))

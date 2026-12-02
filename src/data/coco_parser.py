@@ -1,8 +1,8 @@
 """
-COCO Annotation Format Parser and Exporter.
+Parser e Exportador do Formato de Anotação COCO.
 
-Standard MS COCO JSON serialization including agronomic metadata extensions
-(Plant ID, SPAD-502 index, Treatment group).
+Serialização padrão MS COCO JSON incluindo extensões de metadados agronômicos
+(Plant ID, índice SPAD-502, grupo de tratamento).
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from src.domain.entities import BoundingBox, Detection, LeafSample
 
 
 class COCOParser:
-    """Handles serialization and parsing of MS COCO standard datasets."""
+    """Gerencia a serialização e o parsing de datasets no padrão MS COCO."""
 
     @staticmethod
     def export_samples_to_coco(
@@ -23,7 +23,7 @@ class COCOParser:
         categories: Optional[Dict[int, str]] = None
     ) -> None:
         """
-        Exports LeafSample instances to COCO format JSON.
+        Exporta instâncias de LeafSample para JSON no formato COCO.
         """
         if categories is None:
             categories = {
@@ -83,7 +83,7 @@ class COCOParser:
     @staticmethod
     def load_coco_annotations(json_path: str | Path) -> Dict[str, List[Detection]]:
         """
-        Reads COCO JSON and returns dictionary of {image_file_name: List[Detection]}.
+        Lê JSON COCO e retorna dicionário de {image_file_name: List[Detection]}.
         """
         p = Path(json_path)
         if not p.is_file():

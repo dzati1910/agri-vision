@@ -1,7 +1,7 @@
 """
-Metrics and Evaluation Engine for Object Detection and Agronomic Validation.
-Implements vectorized IoU calculations, precision-recall curve interpolation,
-and standard COCO/PASCAL VOC evaluation metrics (AP@50, AP@50:95).
+Motor de Métricas e Avaliação para Detecção de Objetos e Validação Agronômica.
+Implementa cálculos vetorizados de IoU, interpolação da curva precision-recall
+e métricas padrão de avaliação COCO/PASCAL VOC (AP@50, AP@50:95).
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from src.domain.entities import BoundingBox, Detection
 
 @dataclass(frozen=True)
 class ClassMetrics:
-    """Metrics calculated for an individual class."""
+    """Métricas calculadas para uma classe individual."""
     class_id: int
     class_name: str
     true_positives: int
@@ -30,7 +30,7 @@ class ClassMetrics:
 
 @dataclass(frozen=True)
 class EvaluationReport:
-    """Comprehensive evaluation summary across all dataset samples."""
+    """Resumo abrangente de avaliação entre todas as amostras do dataset."""
     per_class: Dict[int, ClassMetrics]
     mean_ap_50: float
     mean_ap_75: float
@@ -44,21 +44,21 @@ class EvaluationReport:
 
 def calculate_iou_matrix_numpy(boxes_a: np.ndarray, boxes_b: np.ndarray) -> np.ndarray:
     """
-    Vectorized pairwise IoU calculation between two sets of bounding boxes.
-    Equivalent to efficient nested matrix operations in C SIMD.
+    Cálculo vetorizado de IoU par a par entre dois conjuntos de bounding boxes.
+    Equivalente a operações matriciais aninhadas eficientes em C SIMD.
     
     Args:
-        boxes_a: Array of shape (N, 4) with [xmin, ymin, xmax, ymax]
-        boxes_b: Array of shape (M, 4) with [xmin, ymin, xmax, ymax]
+        boxes_a: Array de shape (N, 4) com [xmin, ymin, xmax, ymax]
+        boxes_b: Array de shape (M, 4) com [xmin, ymin, xmax, ymax]
         
     Returns:
-        Matrix of shape (N, M) where [i, j] is IoU between box_a[i] and box_b[j].
+        Matriz de shape (N, M) onde [i, j] é o IoU entre box_a[i] e box_b[j].
     """
     if len(boxes_a) == 0 or len(boxes_b) == 0:
         return np.zeros((len(boxes_a), len(boxes_b)), dtype=np.float32)
 
-    # Compute intersection coordinates via broadcasting
-    # boxes_a[:, None, :] shape: (N, 1, 4), boxes_b[None, :, :] shape: (1, M, 4)
+    # Calcula coordenadas de interseção via broadcasting
+    # Shape de boxes_a[:, None, :]: (N, 1, 4); shape de boxes_b[None, :, :]: (1, M, 4)
     ixmin = np.maximum(boxes_a[:, None, 0], boxes_b[None, :, 0])
     iymin = np.maximum(boxes_a[:, None, 1], boxes_b[None, :, 1])
     ixmax = np.minimum(boxes_a[:, None, 2], boxes_b[None, :, 2])
@@ -68,7 +68,7 @@ def calculate_iou_matrix_numpy(boxes_a: np.ndarray, boxes_b: np.ndarray) -> np.n
     inter_h = np.maximum(0.0, iymax - iymin)
     inter_area = inter_w * inter_h
 
-    # Compute individual areas
+    # Calcula áreas individuais
     area_a = np.maximum(0.0, boxes_a[:, 2] - boxes_a[:, 0]) * np.maximum(0.0, boxes_a[:, 3] - boxes_a[:, 1])
     area_b = np.maximum(0.0, boxes_b[:, 2] - boxes_b[:, 0]) * np.maximum(0.0, boxes_b[:, 3] - boxes_b[:, 1])
 
@@ -79,20 +79,20 @@ def calculate_iou_matrix_numpy(boxes_a: np.ndarray, boxes_b: np.ndarray) -> np.n
 
 def compute_ap(recalls: np.ndarray, precisions: np.ndarray) -> float:
     """
-    Computes Average Precision (AP) using the continuous area under the
-    envelope precision-recall curve (VOC / COCO standard).
+    Calcula o Average Precision (AP) usando a área contínua sob a
+    envoltória da curva precision-recall (padrão VOC / COCO).
     """
-    # Prepend and append sentinel boundary values
+    # Adiciona valores sentinela de contorno no início e no fim
     mrec = np.concatenate(([0.0], recalls, [1.0]))
     mpre = np.concatenate(([0.0], precisions, [0.0]))
 
-    # Compute the precision envelope (ensure monotonically decreasing from right to left)
-    # Vectorized: accumulate maximum from right in a single C-level pass
+    # Calcula a envoltória de precisão (garante decréscimo monotônico da direita para a esquerda)
+    # Vetorizado: acumula o máximo a partir da direita em uma única passada em nível C
     mpre = np.maximum.accumulate(mpre[::-1])[::-1]
 
-    # Find points where recall changes
+    # Encontra pontos onde o recall muda
     indices = np.where(mrec[1:] != mrec[:-1])[0]
-    # Sum area of rectangles: ΔRecall * Precision
+    # Soma a área dos retângulos: ΔRecall * Precision
     ap = np.sum((mrec[indices + 1] - mrec[indices]) * mpre[indices + 1])
     return float(ap)
 
@@ -103,12 +103,12 @@ def evaluate_detections(
     iou_thresholds: Optional[List[float]] = None
 ) -> EvaluationReport:
     """
-    Evaluates detector predictions against ground truth across multiple images.
+    Avalia as predições do detector contra o ground truth em múltiplas imagens.
     
     Args:
-        predictions_per_image: List of detections for each image.
-        ground_truths_per_image: List of ground truth annotations for each image.
-        iou_thresholds: List of IoU thresholds. Defaults to [0.5, 0.55, ..., 0.95].
+        predictions_per_image: Lista de detecções para cada imagem.
+        ground_truths_per_image: Lista de anotações de ground truth para cada imagem.
+        iou_thresholds: Lista de limiares de IoU. Padrão: [0.5, 0.55, ..., 0.95].
     """
     if len(predictions_per_image) != len(ground_truths_per_image):
         raise ValueError(
@@ -119,7 +119,7 @@ def evaluate_detections(
     if iou_thresholds is None:
         iou_thresholds = list(np.arange(0.50, 0.96, 0.05))
 
-    # Collect all unique class IDs
+    # Coleta todos os IDs de classe únicos
     all_classes: set[int] = set()
     class_names: Dict[int, str] = {}
     for gts in ground_truths_per_image:
@@ -139,7 +139,7 @@ def evaluate_detections(
     for cid in sorted(all_classes):
         cname = class_names.get(cid, f"class_{cid}")
 
-        # Evaluate across all iou thresholds
+        # Avalia em todos os limiares de IoU
         ap_list: List[float] = []
         tp_50 = 0
         fp_50 = 0
@@ -149,7 +149,7 @@ def evaluate_detections(
         f1_50 = 0.0
 
         for thresh in iou_thresholds:
-            # Flatten predictions and ground truth matches for this class
+            # Achata predições e correspondências de ground truth para esta classe
             scores: List[float] = []
             is_tp_list: List[int] = []
             num_gt_class = 0
@@ -162,7 +162,7 @@ def evaluate_detections(
                 if len(c_preds) == 0:
                     continue
 
-                # Sort predictions by confidence descending
+                # Ordena predições por confiança decrescente
                 c_preds = sorted(c_preds, key=lambda x: x.confidence, reverse=True)
 
                 if len(c_gts) == 0:
@@ -179,7 +179,7 @@ def evaluate_detections(
 
                 for p_idx, p in enumerate(c_preds):
                     scores.append(p.confidence)
-                    # Mask already-matched GTs and find best remaining match via vectorized argmax
+                    # Mascara GTs já pareados e encontra a melhor correspondência restante via argmax vetorizado
                     row = iou_mat[p_idx].copy()
                     if matched_gt:
                         row[list(matched_gt)] = 0.0
@@ -203,7 +203,7 @@ def evaluate_detections(
                     f1_50 = 0.0
                 continue
 
-            # Sort cumulative TP and FP by descending confidence
+            # Ordena TP e FP acumulados por confiança decrescente
             sort_order = np.argsort(-np.array(scores)) if len(scores) > 0 else np.array([], dtype=int)
             tp_sorted = np.array(is_tp_list, dtype=np.float32)[sort_order] if len(sort_order) > 0 else np.array([])
             fp_sorted = 1.0 - tp_sorted if len(tp_sorted) > 0 else np.array([])
@@ -217,7 +217,7 @@ def evaluate_detections(
             current_ap = compute_ap(recalls, precisions)
             ap_list.append(current_ap)
 
-            # Record stats at 0.50 threshold
+            # Registra estatísticas no limiar 0.50
             if abs(thresh - 0.50) < 1e-4:
                 tp_50 = int(acc_tp[-1]) if len(acc_tp) > 0 else 0
                 fp_50 = int(acc_fp[-1]) if len(acc_fp) > 0 else 0

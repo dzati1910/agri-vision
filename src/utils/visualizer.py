@@ -1,8 +1,8 @@
 """
-Computer Vision Visualizer and Agronomic Plotter.
+Visualizador de Visão Computacional e Plotador Agronômico.
 
-Generates side-by-side detection comparisons, tiling grid overlays,
-and publication-ready matplotlib correlation charts.
+Gera comparativos de detecção lado a lado, sobreposições de grade de tiling
+e gráficos de correlação em matplotlib prontos para publicação.
 """
 
 from __future__ import annotations
@@ -17,14 +17,14 @@ from src.pipeline.agronomic_analyzer import AgronomicAnalysisReport
 
 
 CLASS_COLORS: Dict[int, Tuple[int, int, int]] = {
-    0: (255, 140, 0),    # Nymph: Deep Sky Blue / Orange in BGR (0, 140, 255)
-    1: (0, 0, 255),      # Adult: Bright Red in BGR
-    2: (180, 0, 255),    # Ovisac: Magenta / Purple in BGR
+    0: (255, 140, 0),    # Ninfa: Deep Sky Blue / Laranja em BGR (0, 140, 255)
+    1: (0, 0, 255),      # Adulto: Vermelho brilhante em BGR
+    2: (180, 0, 255),    # Ovissaco: Magenta / Roxo em BGR
 }
 
 
 class PestVisualizer:
-    """Renders detection graphics, tiling grid slices, and comparative panels."""
+    """Renderiza gráficos de detecção, fatias da grade de tiling e painéis comparativos."""
 
     @staticmethod
     def draw_detections(
@@ -34,7 +34,7 @@ class PestVisualizer:
         draw_labels: bool = True
     ) -> np.ndarray:
         """
-        Draws bounding boxes and confidence tags onto an image copy.
+        Desenha bounding boxes e rótulos de confiança sobre uma cópia da imagem.
         """
         if image is None or getattr(image, "size", 0) == 0:
             return np.zeros((0, 0, 3), dtype=np.uint8) if image is None else image.copy()
@@ -56,7 +56,7 @@ class PestVisualizer:
                 label = f"{short_name} {det.confidence:.2f}"
                 (txt_w, txt_h), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, font_scale, 1)
 
-                # Background text label rectangle
+                # Retângulo de fundo do rótulo de texto
                 cv2.rectangle(canvas, (x1, max(0, y1 - txt_h - 4)), (x1 + txt_w + 4, y1), color, -1)
                 cv2.putText(
                     canvas, label, (x1 + 2, max(txt_h + 2, y1 - 2)),
@@ -69,11 +69,11 @@ class PestVisualizer:
     def draw_tiling_grid(
         image: np.ndarray,
         windows: List[TileWindow],
-        grid_color: Tuple[int, int, int] = (0, 255, 255),  # Yellow
+        grid_color: Tuple[int, int, int] = (0, 255, 255),  # Amarelo
         alpha: float = 0.3
     ) -> np.ndarray:
         """
-        Visualizes the overlapping tile windows across the high-resolution canvas.
+        Visualiza as janelas de tiles sobrepostas ao longo do canvas de alta resolução.
         """
         if image is None or getattr(image, "size", 0) == 0:
             return np.zeros((0, 0, 3), dtype=np.uint8) if image is None else image.copy()
@@ -92,12 +92,12 @@ class PestVisualizer:
         target_display_width: int = 1920
     ) -> np.ndarray:
         """
-        Generates a comparative side-by-side banner using the Display Proxy pattern:
-        Downsamples the high-resolution image to the target display resolution BEFORE
-        drawing bounding boxes, text labels, and stacking panels.
+        Gera um banner comparativo lado a lado usando o padrão Display Proxy:
+        Reduz a resolução da imagem para a resolução de exibição alvo ANTES de
+        desenhar bounding boxes, rótulos de texto e empilhar os painéis.
         
-        Prevents ~750MB-1GB RAM spikes when rendering 50MP images by operating on
-        a lightweight display proxy canvas instead of multiple full-resolution buffers.
+        Evita picos de ~750MB-1GB de RAM ao renderizar imagens de 50MP operando sobre
+        um canvas proxy de exibição leve em vez de múltiplos buffers em resolução total.
         """
         if target_display_width <= 0:
             raise ValueError(f"target_display_width must be positive, got: {target_display_width}")
@@ -165,8 +165,8 @@ class PestVisualizer:
         target_display_width: int = 1920
     ) -> np.ndarray:
         """
-        Generates a comparative side-by-side banner.
-        Uses memory-efficient display proxy to avoid multi-gigabyte RAM allocation.
+        Gera um banner comparativo lado a lado.
+        Usa display proxy eficiente em memória para evitar alocações de RAM de múltiplos gigabytes.
         """
         return PestVisualizer.create_side_by_side_proxy(
             image=image,
@@ -182,7 +182,7 @@ class PestVisualizer:
         output_plot_path: str | Path
     ) -> None:
         """
-        Plots scientific correlation chart (SPAD Chlorophyll vs Planococcus citri count).
+        Plota gráfico científico de correlação (Clorofila SPAD vs contagem de Planococcus citri).
         """
         p = Path(output_plot_path)
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -200,7 +200,7 @@ class PestVisualizer:
             if xs:
                 plt.scatter(xs, ys, color=treatment_palette.get(t, "blue"), label=f"Tratamento {t}", s=70, alpha=0.85, edgecolors="black", linewidths=0.5)
 
-        # Draw regression line
+        # Desenha a linha de regressão
         x_vals = np.linspace(min(pests), max(pests), 100)
         y_vals = report.slope * x_vals + report.intercept
         plt.plot(x_vals, y_vals, color="black", linestyle="--", linewidth=2.0, label=f"Regressão: y = {report.slope:.2f}x + {report.intercept:.1f} (R²={report.r_squared:.2f})")

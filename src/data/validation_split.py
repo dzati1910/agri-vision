@@ -1,9 +1,9 @@
 """
-Anti-Leakage Agronomic Validation Splitter (Anti-Pseudoreplication).
+Divisor de Validação Agronômica Anti-Vazamento (Anti-Pseudorrepetição).
 
-Addresses the critical flaw in agricultural machine learning where leaves
-from the same biological plant are leaked across training and validation folds.
-Implements strict GroupKFold and Stratified Group Split by Plant ID.
+Endereça a falha crítica em machine learning agrícola onde folhas da mesma planta
+biológica vazam entre os folds de treino e validação.
+Implementa estritamente GroupKFold e Stratified Group Split por Plant ID.
 """
 
 from __future__ import annotations
@@ -17,8 +17,8 @@ from src.domain.entities import LeafSample
 
 class PlantIDGroupSplitter(BaseDatasetSplitter):
     """
-    Dataset splitter that enforces strict biological plant independence.
-    Guarantees zero data leakage between training and evaluation splits.
+    Divisor de dataset que impõe independência biológica estrita entre plantas.
+    Garante zero data leakage entre os splits de treino e avaliação.
     """
 
     def __init__(self, n_splits: int = 5) -> None:
@@ -32,23 +32,23 @@ class PlantIDGroupSplitter(BaseDatasetSplitter):
         seed: int = 42
     ) -> List[Tuple[List[LeafSample], List[LeafSample]]]:
         """
-        Splits samples such that all images from any given plant_id are exclusively
-        in the training set OR the validation set, never both.
+        Divide as amostras de modo que todas as imagens de um dado plant_id fiquem
+        exclusivamente no conjunto de treino OU no de validação, nunca em ambos.
         
         Args:
-            samples: Collection of LeafSample entities.
-            n_splits: Number of cross-validation folds.
-            shuffle: Whether to shuffle groups before splitting.
-            seed: Random state seed.
+            samples: Coleção de entidades LeafSample.
+            n_splits: Número de folds de cross-validation.
+            shuffle: Se deve embaralhar os grupos antes da divisão.
+            seed: Semente de estado aleatório.
             
         Returns:
-            List of (train_samples, val_samples) for each fold.
+            Lista de (train_samples, val_samples) para cada fold.
         """
         k = n_splits or self.n_splits
         if len(samples) == 0:
             return []
 
-        # Extract plant IDs as grouping variable
+        # Extrai IDs de planta como variável de agrupamento
         groups = np.array([s.plant_id for s in samples])
         unique_groups = np.unique(groups)
 
@@ -67,7 +67,7 @@ class PlantIDGroupSplitter(BaseDatasetSplitter):
             train_set = [samples[i] for i in train_idx]
             val_set = [samples[i] for i in val_idx]
 
-            # Enforce audit assertion
+            # Impõe asserção de auditoria
             leakage = self.audit_data_leakage(train_set, val_set)
             if leakage["leaked_plant_count"] > 0:
                 raise RuntimeError(f"Data leakage detected! Leaked plants: {leakage['leaked_plants']}")
@@ -82,15 +82,15 @@ class PlantIDGroupSplitter(BaseDatasetSplitter):
         val_samples: Sequence[LeafSample]
     ) -> Dict[str, Any]:
         """
-        Audits two dataset partitions to mathematically prove absence of plant leakage.
+        Audita duas partições de dataset para comprovar matematicamente a ausência de vazamento de plantas.
         
         Returns:
-            Dictionary with audit statistics:
-            - leaked_plant_count: Must be 0 for scientific validity.
-            - leaked_plants: Set of offending plant IDs.
-            - train_plants: Total unique plants in training.
-            - val_plants: Total unique plants in validation.
-            - is_scientifically_sound: Boolean flag.
+            Dicionário com estatísticas de auditoria:
+            - leaked_plant_count: Deve ser 0 para validade científica.
+            - leaked_plants: Conjunto de IDs de planta infratores.
+            - train_plants: Total de plantas únicas no treino.
+            - val_plants: Total de plantas únicas na validação.
+            - is_scientifically_sound: Flag booleana.
         """
         train_plants = set(s.plant_id for s in train_samples)
         val_plants = set(s.plant_id for s in val_samples)
@@ -114,10 +114,10 @@ class PlantIDGroupSplitter(BaseDatasetSplitter):
         seed: int = 42
     ) -> Dict[str, Any]:
         """
-        Demonstrates the danger of naive random split vs Group split on the same dataset.
-        Shows how naive split leaks biological plant phenotypes into validation.
+        Demonstra o perigo do split aleatório ingênuo vs Group split no mesmo dataset.
+        Mostra como o split ingênuo vaza fenótipos biológicos de plantas para a validação.
         """
-        # 1. Naive random split (the common error in literature)
+        # 1. Split aleatório ingênuo (o erro comum na literatura)
         rng = np.random.default_rng(seed)
         shuffled_idx = rng.permutation(len(samples))
         n_val = max(1, int(len(samples) * val_ratio))
@@ -128,7 +128,7 @@ class PlantIDGroupSplitter(BaseDatasetSplitter):
         naive_val = [samples[i] for i in val_idx]
         naive_audit = PlantIDGroupSplitter.audit_data_leakage(naive_train, naive_val)
 
-        # 2. Strict Group Shuffle Split
+        # 2. Group Shuffle Split estrito
         gss = GroupShuffleSplit(n_splits=1, test_size=val_ratio, random_state=seed)
         groups = [s.plant_id for s in samples]
         g_train_idx, g_val_idx = next(gss.split(samples, groups=groups))

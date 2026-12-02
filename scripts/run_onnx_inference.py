@@ -1,8 +1,8 @@
 """
-Lightweight ONNX Edge Inference Demo.
+Demonstração Leve de Inferência ONNX em Borda (Edge).
 
-Demonstrates deploying the vision model to ONNX format and running inference
-with ONNX Runtime and zero-copy NumPy buffers without PyTorch runtime dependencies.
+Demonstra a implantação do modelo de visão para o formato ONNX e a execução de inferência
+com ONNX Runtime e buffers NumPy zero-copy sem dependências de runtime do PyTorch.
 """
 
 from __future__ import annotations
@@ -49,7 +49,7 @@ def main():
     generator = SyntheticVinePestGenerator(seed=777)
     test_img, _ = generator.generate_sample("onnx_test", "PLANTA_09", "T2", width=1920, height=1080)
 
-    # Low-level memory inspection
+    # Inspeção de memória em baixo nível
     buf = MemoryProfiler.inspect_buffer(test_img)
     print(f" -> Imagem em RAM: {buf.total_bytes / (1024*1024):.2f} MB | Ponteiro C: 0x{buf.pointer_address:x} | C_CONTIGUOUS: {buf.is_c_contiguous}")
 

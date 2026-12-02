@@ -1,5 +1,5 @@
-# Configuration for High-Resolution Agricultural Vision Pipeline
-# IFSertãoPE Viticulture Pest Monitoring
+# Configuração para o Pipeline de Visão Agrícola em Alta Resolução
+# Monitoramento de Pragas na Viticultura IFSertãoPE
 
 project:
   name: "agri-vision-portfolio"

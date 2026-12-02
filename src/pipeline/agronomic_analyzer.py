@@ -1,9 +1,9 @@
 """
-Agronomic Physiological Analyzer.
+Analisador Fisiológico Agronômico.
 
-Integrates Computer Vision pest counts with SPAD-502 Chlorophyll Index readings.
-Computes Pearson correlation, linear regression parameters, and fitosanitary
-economic injury severity classification (NDEE / EIL).
+Integra contagens de pragas por Visão Computacional com leituras do Índice de Clorofila SPAD-502.
+Calcula correlação de Pearson, parâmetros de regressão linear e classificação fitossanitária
+de severidade de dano econômico (NDE / EIL).
 """
 
 from __future__ import annotations
@@ -16,8 +16,8 @@ from src.domain.entities import LeafSample, Detection
 
 @dataclass(frozen=True)
 class InfestationSeverity:
-    """Fitosanitary diagnosis and agronomic recommendation."""
-    level: str  # "SÃO / CONTROL", "LEVE", "MODERADO", "CRÍTICO"
+    """Diagnóstico fitossanitário e recomendação agronômica."""
+    level: str  # "SÃ / CONTROLE", "LEVE", "MODERADA", "CRÍTICA"
     pest_count: int
     spad_reading: float
     chlorophyll_loss_percent: float
@@ -27,7 +27,7 @@ class InfestationSeverity:
 
 @dataclass(frozen=True)
 class AgronomicAnalysisReport:
-    """Aggregated statistical study across plants and treatments."""
+    """Estudo estatístico agregado entre plantas e tratamentos."""
     sample_count: int
     pearson_r: float
     p_value: float
@@ -41,11 +41,11 @@ class AgronomicAnalysisReport:
 
 class AgronomicPestAnalyzer:
     """
-    Bio-mathematical analysis engine correlating Planococcus citri infestation
-    with grapevine physiological stress (SPAD-502 chlorophyll degradation).
+    Motor de análise biomatemática que correlaciona a infestação de Planococcus citri
+    com o estresse fisiológico da videira (degradação de clorofila SPAD-502).
     """
 
-    HEALTHY_SPAD_BASELINE = 48.0  # Average healthy Vitis vinifera SPAD reading
+    HEALTHY_SPAD_BASELINE = 48.0  # Leitura média de SPAD em Vitis vinifera saudável
 
     @classmethod
     def evaluate_sample_severity(
@@ -54,8 +54,8 @@ class AgronomicPestAnalyzer:
         spad_reading: float
     ) -> InfestationSeverity:
         """
-        Determines the fitosanitary severity level according to integrated pest
-        management (MIP - Manejo Integrado de Pragas) standards for viticulture.
+        Determina o nível de severidade fitossanitária conforme os padrões de
+        Manejo Integrado de Pragas (MIP) para viticultura.
         """
         chlorophyll_loss = max(0.0, (cls.HEALTHY_SPAD_BASELINE - spad_reading) / cls.HEALTHY_SPAD_BASELINE * 100.0)
 
@@ -92,7 +92,7 @@ class AgronomicPestAnalyzer:
         predictions: Optional[List[List[Detection]]] = None
     ) -> AgronomicAnalysisReport:
         """
-        Performs linear regression and Pearson correlation between pest counts and SPAD readings.
+        Realiza regressão linear e correlação de Pearson entre contagens de pragas e leituras SPAD.
         """
         if len(samples) < 2:
             raise ValueError("At least 2 samples are required for correlation analysis.")
@@ -108,7 +108,7 @@ class AgronomicPestAnalyzer:
 
         spads = np.array([s.spad_reading for s in samples], dtype=np.float64)
 
-        # Pearson correlation and p-value calculation
+        # Cálculo de correlação de Pearson e p-value
         std_x = float(np.std(pest_counts))
         std_y = float(np.std(spads))
 
@@ -121,10 +121,10 @@ class AgronomicPestAnalyzer:
             pearson_r = 0.0
             p_val = 1.0
 
-        # Linear regression: SPAD = slope * pest_count + intercept
+        # Regressão linear: SPAD = slope * pest_count + intercept
         if std_x > 0.0:
             slope, intercept = np.polyfit(pest_counts, spads, deg=1)
-            # R-squared
+            # R-quadrado (R-squared)
             fitted = slope * pest_counts + intercept
             ss_res = np.sum((spads - fitted) ** 2)
             ss_tot = np.sum((spads - np.mean(spads)) ** 2)
@@ -134,7 +134,7 @@ class AgronomicPestAnalyzer:
             intercept = float(np.mean(spads))
             r2 = 0.0
 
-        # Breakdown
+        # Distribuição por severidade
         severity_counts = {"SÃO / CONTROLE": 0, "INFESTAÇÃO LEVE": 0, "INFESTAÇÃO MODERADA": 0, "INFESTAÇÃO CRÍTICA (SURTO)": 0}
         healthy_spads = []
         infested_spads = []

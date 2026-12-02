@@ -1,39 +1,39 @@
-# AgriVision V1 — Dia 0 (Contrato OpenAPI First & Setup Compartilhado) Implementation Plan
+# AgriVision V1 — Dia 0 (Contrato OpenAPI First & Setup Compartilhado) — Plano de Implementação
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **Para agentes executores:** SUB-SKILL OBRIGATÓRIA: Use superpowers:subagent-driven-development (recomendado) ou superpowers:executing-plans para implementar este plano tarefa por tarefa. Os passos usam a sintaxe de checkbox (`- [ ]`) para acompanhamento.
 
-**Goal:** Congelar o contrato HTTP/JSON compartilhado (`api/openapi-v1.yaml`), fechar as 5 lacunas de integração entre backend e frontend e destravar trabalho 100% paralelo entre Dev 1 (Backend/IA) e Dev 2 (Frontend/PWA) desde a Sprint 1.
+**Objetivo:** Congelar o contrato HTTP/JSON compartilhado (`api/openapi-v1.yaml`), fechar as 5 lacunas de integração entre backend e frontend e destravar trabalho 100% paralelo entre Dev 1 (Backend/IA) e Dev 2 (Frontend/PWA) desde a Sprint 1.
 
-**Architecture:** Um único arquivo OpenAPI 3.1 (`api/openapi-v1.yaml`) atua como fonte única de verdade para modelos FastAPI/Pydantic (Trilha 1) e tipos TypeScript gerados por `openapi-typescript` + servidor mock (Trilha 2). Nenhuma lógica de produto ou banco é escrita aqui — apenas contrato, validações de schema e definição de donos de arquivo.
+**Arquitetura:** Um único arquivo OpenAPI 3.1 (`api/openapi-v1.yaml`) atua como fonte única de verdade para modelos FastAPI/Pydantic (Trilha 1) e tipos TypeScript gerados por `openapi-typescript` + servidor mock (Trilha 2). Nenhuma lógica de produto ou banco é escrita aqui — apenas contrato, validações de schema e definição de donos de arquivo.
 
-**Tech Stack:** OpenAPI 3.1 (YAML), Python `pyyaml`, Node/npx (`@redocly/cli` ou `openapi-typescript` na Trilha 2).
+**Stack Técnica:** OpenAPI 3.1 (YAML), Python `pyyaml`, Node/npx (`@redocly/cli` ou `openapi-typescript` na Trilha 2).
 
-**Spec:** [docs/superpowers/specs/2026-12-01-agrivision-v1-design.md](file:///home/dzati/PycharmProjects/agri-vision-portfolio/docs/superpowers/specs/2026-12-01-agrivision-v1-design.md)
+**Especificação:** [docs/superpowers/specs/2026-12-01-agrivision-v1-design.md](file:///home/dzati/PycharmProjects/agri-vision-portfolio/docs/superpowers/specs/2026-12-01-agrivision-v1-design.md)
 
-## Global Constraints
+## Restrições Globais
 
 - Todo endpoint sob `/api/v1/*` usa chaves semânticas para contagens (`{"nymph", "adult", "ovisac", "sooty_mold", "chlorosis"}`), nunca IDs inteiros crus.
 - Dono exclusivo de `src/api/main.py` e `Makefile` na integração: **Dev 1**.
 - Nunca expor colunas técnicas de imagem (`blur_score`, `width`, `height`) em payloads analíticos ou planilhas.
 
-## Review Focus
+## Foco de Revisão
 
-- `422` do Optical Quality Gate deve estar formalizado no OpenAPI como `{"detail": {"code": "low_resolution" | "blurry_image" | "invalid_image", "message": "..."}}` — pinned in Task 1.
-- `GET /api/v1/auth/session` deve declarar exatamente `"team" | "analyst" | "open"` — pinned in Task 1.
-- `GET /api/v1/inspections/{id}/image?variant=triage|full` deve existir no contrato para a gaveta de revisão do painel — pinned in Task 1.
-- `GET /api/v1/analytics/rows` deve declarar explicitamente `triaged_count`, `consolidated_count`, `sampled_distinct_spots`, `infested_spot_rate` e `row_priority` — pinned in Task 1.
-- `POST /api/v1/inspections/triage` deve declarar `is_full_image: boolean` e `client_uuid: string` — pinned in Task 1.
+- `422` do Optical Quality Gate deve estar formalizado no OpenAPI como `{"detail": {"code": "low_resolution" | "blurry_image" | "invalid_image", "message": "..."}}` — fixado na Tarefa 1.
+- `GET /api/v1/auth/session` deve declarar exatamente `"team" | "analyst" | "open"` — fixado na Tarefa 1.
+- `GET /api/v1/inspections/{id}/image?variant=triage|full` deve existir no contrato para a gaveta de revisão do painel — fixado na Tarefa 1.
+- `GET /api/v1/analytics/rows` deve declarar explicitamente `triaged_count`, `consolidated_count`, `sampled_distinct_spots`, `infested_spot_rate` e `row_priority` — fixado na Tarefa 1.
+- `POST /api/v1/inspections/triage` deve declarar `is_full_image: boolean` e `client_uuid: string` — fixado na Tarefa 1.
 
 ---
 
-### Task 1: Congelar Contrato `api/openapi-v1.yaml` e Validar Estrutura
+### Tarefa 1: Congelar Contrato `api/openapi-v1.yaml` e Validar Estrutura
 
-**Files:**
-- Create: `api/openapi-v1.yaml`
-- Create: `tests/test_openapi_contract.py`
+**Arquivos:**
+- Criar: `api/openapi-v1.yaml`
+- Criar: `tests/test_openapi_contract.py`
 
 **Interfaces:**
-- Produces: `api/openapi-v1.yaml` cobrindo todos os endpoints:
+- Produz: `api/openapi-v1.yaml` cobrindo todos os endpoints:
   - `GET /api/v1/health`
   - `GET /api/v1/auth/session`
   - `GET /api/v1/areas`, `POST /api/v1/areas`, `GET /api/v1/areas/{area_id}/rows`
@@ -42,10 +42,10 @@
   - `PUT /api/v1/inspections/{inspection_id}/full-image` (`202` / `200`)
   - `GET /api/v1/inspections`, `GET /api/v1/inspections/{inspection_id}`, `GET /api/v1/inspections/{inspection_id}/image`
   - `GET /api/v1/analytics/rows` (inclui `triaged_count`, `consolidated_count`, `spad_correlation` nullable)
-  - `GET /api/v1/reports/spreadsheet.xlsx` (binary `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`)
-  - `GET /api/v1/datasets/export` (binary `application/zip`)
+  - `GET /api/v1/reports/spreadsheet.xlsx` (binário `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`)
+  - `GET /api/v1/datasets/export` (binário `application/zip`)
 
-- [ ] **Step 1: Escrever teste que valida as chaves obrigatórias do contrato (`tests/test_openapi_contract.py`)**
+- [ ] **Passo 1: Escrever teste que valida as chaves obrigatórias do contrato (`tests/test_openapi_contract.py`)**
 
 ```python
 from pathlib import Path
@@ -93,21 +93,21 @@ def test_openapi_v1_contract_covers_required_paths_and_schemas():
     }
 ```
 
-- [ ] **Step 2: Rodar teste para confirmar falha inicial**
+- [ ] **Passo 2: Rodar teste para confirmar falha inicial**
 
-Run: `.venv/bin/pytest tests/test_openapi_contract.py -v`
-Expected: FAIL (`AssertionError` — `api/openapi-v1.yaml` ainda não existe)
+Executar: `.venv/bin/pytest tests/test_openapi_contract.py -v`
+Esperado: FAIL (`AssertionError` — `api/openapi-v1.yaml` ainda não existe)
 
-- [ ] **Step 3: Criar `api/openapi-v1.yaml` completo revisado pelos 2 devs**
+- [ ] **Passo 3: Criar `api/openapi-v1.yaml` completo revisado pelos 2 devs**
 
 Definir segurança `ApiKeyAuth` via header `X-Access-Pin` (`PinQueryAuth` via `?pin=` para leitura), `PestCounts`, `QualityGateErrorResponse` (`detail: {code, message}`), `TriageResponse`, `InspectionDetail`, `RowSummary`, `AreaAnalyticsResponse`, `TreatmentOut`.
 
-- [ ] **Step 4: Rodar teste de contrato**
+- [ ] **Passo 4: Rodar teste de contrato**
 
-Run: `.venv/bin/pytest tests/test_openapi_contract.py -v`
-Expected: PASS
+Executar: `.venv/bin/pytest tests/test_openapi_contract.py -v`
+Esperado: PASS
 
-- [ ] **Step 5: Commit conjunto na branch de feature / `main` para destravar Sprint 1**
+- [ ] **Passo 5: Commit conjunto na branch de feature / `main` para destravar Sprint 1**
 
 ```bash
 git add api/openapi-v1.yaml tests/test_openapi_contract.py
