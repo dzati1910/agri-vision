@@ -1,12 +1,12 @@
 """
-Production ONNX Runtime Detector for Edge Deployment.
+Detector ONNX Runtime de Produção para Deploy em Borda (Edge).
 
-Implements zero-copy tensor preparation, letterboxing, pure NumPy inference decoding,
-and vectorized NMS post-processing without PyTorch dependencies at runtime.
+Implementa preparação de tensor zero-copy, letterboxing, decodificação de inferência em NumPy puro
+e pós-processamento NMS vetorizado sem dependências de PyTorch em runtime.
 
-Connection to C Architecture:
-- Direct mapping to C API: OrtSession, OrtMemoryInfo, and OrtValue tensors.
-- Continuous memory buffers (np.ascontiguousarray) avoid memory reallocations.
+Conexão com Arquitetura C:
+- Mapeamento direto para a C API: tensores OrtSession, OrtMemoryInfo e OrtValue.
+- Buffers de memória contíguos (np.ascontiguousarray) evitam realocações de memória.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from src.core.nms import apply_nms
 
 class ONNXDetector(BaseDetector):
     """
-    Ultra-lightweight edge detector executing ONNX graphs via ONNX Runtime.
+    Detector de borda ultraleve executando grafos ONNX via ONNX Runtime.
     """
 
     def __init__(
@@ -41,14 +41,14 @@ class ONNXDetector(BaseDetector):
             2: "planococcus_citri_ovisac"
         }
 
-        # Initialize ONNX Runtime Session
+        # Inicializa a sessão do ONNX Runtime
         if providers is None:
             providers = ["CPUExecutionProvider"]
         self.session = ort.InferenceSession(self.onnx_path, providers=providers)
         self.input_name = self.session.get_inputs()[0].name
         self.output_names = [out.name for out in self.session.get_outputs()]
 
-        # Detect dynamic batch capability from the first input shape
+        # Detecta capacidade de batch dinâmico a partir do shape da primeira entrada
         first_input = self.session.get_inputs()[0]
         batch_dim = first_input.shape[0] if (first_input.shape and len(first_input.shape) > 0) else None
         self.has_dynamic_batch = isinstance(batch_dim, str) or batch_dim is None or (isinstance(batch_dim, int) and batch_dim <= 0)
@@ -59,11 +59,11 @@ class ONNXDetector(BaseDetector):
 
     def _preprocess(self, image: np.ndarray) -> Tuple[np.ndarray, float, Tuple[int, int]]:
         """
-        Letterbox resize and normalize to float32 [0.0, 1.0] NCHW.
-        Handles 2D grayscale (H, W), 4-channel BGRA/RGBA, and 3-channel BGR.
+        Redimensiona com letterbox e normaliza para float32 [0.0, 1.0] NCHW.
+        Trata imagens grayscale 2D (H, W), 4 canais BGRA/RGBA e 3 canais BGR.
         
         Returns:
-            Tuple of (tensor_nchw, scale_ratio, (pad_left, pad_top))
+            Tupla (tensor_nchw, scale_ratio, (pad_left, pad_top))
         """
         if image is None or getattr(image, "size", 0) == 0:
             raise ValueError("Input image cannot be None or empty")
@@ -93,7 +93,7 @@ class ONNXDetector(BaseDetector):
 
         resized = cv2.resize(proc_img, (new_w, new_h), interpolation=cv2.INTER_LINEAR)
 
-        # Create padded canvas
+        # Cria canvas com padding
         pad_w = target_w - new_w
         pad_h = target_h - new_h
         pad_left = pad_w // 2
@@ -103,7 +103,7 @@ class ONNXDetector(BaseDetector):
         canvas[pad_top:pad_top + new_h, pad_left:pad_left + new_w] = resized
 
         # BGR -> RGB, HWC -> CHW, [0, 255] -> [0.0, 1.0]
-        # Memory layout: C-contiguous memory buffer for OrtValue
+        # Layout de memória: buffer de memória C-contíguo para OrtValue
         rgb = cv2.cvtColor(canvas, cv2.COLOR_BGR2RGB)
         transposed = np.ascontiguousarray(rgb.transpose(2, 0, 1), dtype=np.float32) / 255.0
         tensor = np.expand_dims(transposed, axis=0)
@@ -112,7 +112,7 @@ class ONNXDetector(BaseDetector):
 
     def predict(self, image: np.ndarray, conf_threshold: float = 0.25) -> List[Detection]:
         """
-        Runs inference through ONNX session and decodes output boxes.
+        Executa inferência pela sessão ONNX e decodifica as boxes de saída.
         """
         if image is None or image.size == 0:
             return []
@@ -120,29 +120,29 @@ class ONNXDetector(BaseDetector):
         orig_h, orig_w = image.shape[:2]
         tensor, scale, (pad_left, pad_top) = self._preprocess(image)
 
-        # Run ONNX inference
+        # Executa inferência ONNX
         outputs = self.session.run(self.output_names, {self.input_name: tensor})
-        raw_output = outputs[0]  # Shape: (1, 4 + num_classes, num_anchors) or (1, num_anchors, 4 + num_classes)
+        raw_output = outputs[0]  # Shape: (1, 4 + num_classes, num_anchors) ou (1, num_anchors, 4 + num_classes)
 
-        # Normalize shape to (num_anchors, 4 + num_classes)
+        # Normaliza shape para (num_anchors, 4 + num_classes)
         if raw_output.shape[1] < raw_output.shape[2]:
             # (1, 7, 8400) -> (8400, 7)
             preds = raw_output[0].T
         else:
             preds = raw_output[0]
 
-        # In YOLO format: cols 0..3 are cx, cy, w, h
+        # No formato YOLO: colunas 0..3 são cx, cy, w, h
         cx = preds[:, 0]
         cy = preds[:, 1]
         w = preds[:, 2]
         h = preds[:, 3]
 
-        # Class scores: cols 4..
+        # Scores de classe: colunas 4..
         class_scores = preds[:, 4:]
         max_scores = np.max(class_scores, axis=1)
         class_ids = np.argmax(class_scores, axis=1)
 
-        # Confidence filter mask
+        # Máscara de filtro por confiança
         valid_mask = max_scores >= conf_threshold
         if not np.any(valid_mask):
             return []
@@ -154,13 +154,13 @@ class ONNXDetector(BaseDetector):
         scores = max_scores[valid_mask]
         cids = class_ids[valid_mask]
 
-        # Transform from letterbox back to original image space
+        # Transforma do espaço letterbox de volta para o espaço da imagem original
         x1_raw = (cx - w / 2.0 - pad_left) / scale
         y1_raw = (cy - h / 2.0 - pad_top) / scale
         x2_raw = (cx + w / 2.0 - pad_left) / scale
         y2_raw = (cy + h / 2.0 - pad_top) / scale
 
-        # Guarantee min/max ordering and clip to original image boundaries
+        # Garante ordenação min/max e recorta nos limites da imagem original
         x1 = np.clip(np.minimum(x1_raw, x2_raw), 0, orig_w)
         y1 = np.clip(np.minimum(y1_raw, y2_raw), 0, orig_h)
         x2 = np.clip(np.maximum(x1_raw, x2_raw), 0, orig_w)
@@ -187,26 +187,26 @@ class ONNXDetector(BaseDetector):
                 )
             )
 
-        # Post-process with NMS
+        # Pós-processamento com NMS
         return apply_nms(candidates, iou_threshold=0.45)
 
     def predict_batch(self, images: Sequence[np.ndarray], conf_threshold: float = 0.25) -> List[List[Detection]]:
         """
-        Runs batched ONNX inference by stacking all preprocessed tiles into a
-        single (N, 3, H, W) tensor, executing one session.run call, then
-        demultiplexing per-image detections. Reduces Python overhead vs serial predict().
-        Falls back to sequential if any image is invalid.
+        Executa inferência ONNX em lote empilhando todos os tiles pré-processados em um
+        único tensor (N, 3, H, W), realizando uma única chamada session.run e depois
+        demultiplexando as detecções por imagem. Reduz o overhead em Python vs predict() serial.
+        Faz fallback para sequencial se alguma imagem for inválida.
         """
         if len(images) == 0:
             return []
 
-        # If model only supports static batch (e.g. batch=1) and images > 1, safely fall back to sequential
+        # Se o modelo suporta apenas batch estático (ex.: batch=1) e images > 1, faz fallback seguro para sequencial
         if not self.has_dynamic_batch and len(images) > 1:
             return [self.predict(img, conf_threshold=conf_threshold) for img in images]
 
         valid_images = [img for img in images if img is not None and getattr(img, "size", 0) > 0]
         if len(valid_images) != len(images):
-            # Fallback: process each individually (handles None/empty safely)
+            # Fallback: processa cada uma individualmente (lida com None/vazia com segurança)
             return [self.predict(img, conf_threshold=conf_threshold) for img in images]
 
         n = len(images)
@@ -222,16 +222,16 @@ class ONNXDetector(BaseDetector):
             pads.append((pad_left, pad_top))
             orig_shapes.append(img.shape[:2])
 
-        # Stack into (N, 3, H, W) batch
+        # Empilha em um batch (N, 3, H, W)
         batch_tensor = np.concatenate(tensors, axis=0)
 
-        # Single ONNX inference call for the whole batch (with defensive fallback)
+        # Chamada única de inferência ONNX para todo o batch (com fallback defensivo)
         try:
             outputs = self.session.run(self.output_names, {self.input_name: batch_tensor})
         except Exception:
             return [self.predict(img, conf_threshold=conf_threshold) for img in images]
 
-        # raw_output shape: (N, 4+num_classes, num_anchors) or (N, num_anchors, 4+num_classes)
+        # Shape de raw_output: (N, 4+num_classes, num_anchors) ou (N, num_anchors, 4+num_classes)
         raw_batch = outputs[0]
 
         all_detections: List[List[Detection]] = []

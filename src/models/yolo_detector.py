@@ -1,8 +1,8 @@
 """
-Ultralytics YOLO Adapter (YOLOv8 / YOLOv11).
+Adaptador Ultralytics YOLO (YOLOv8 / YOLOv11).
 
-Encapsulates deep learning inference, adapting raw tensor outputs to
-clean domain Detection entities.
+Encapsula inferência de deep learning, adaptando tensores brutos de saída para
+entidades Detection limpas do domínio.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from src.domain.entities import BoundingBox, Detection
 
 class YOLODetector(BaseDetector):
     """
-    Adapter for Ultralytics YOLO models (YOLOv8, YOLOv9, YOLOv11).
+    Adaptador para modelos Ultralytics YOLO (YOLOv8, YOLOv9, YOLOv11).
     """
 
     def __init__(
@@ -33,7 +33,7 @@ class YOLODetector(BaseDetector):
             2: "planococcus_citri_ovisac"
         }
 
-        # Lazy load model
+        # Carregamento preguiçoso (lazy load) do modelo
         self._model = None
 
     @property
@@ -49,7 +49,7 @@ class YOLODetector(BaseDetector):
 
     def predict(self, image: np.ndarray, conf_threshold: float = 0.25) -> List[Detection]:
         """
-        Runs YOLO inference on a single image.
+        Executa inferência YOLO em uma única imagem.
         """
         if image is None or getattr(image, "size", 0) == 0:
             return []
@@ -97,12 +97,12 @@ class YOLODetector(BaseDetector):
 
     def predict_batch(self, images: Sequence[np.ndarray], conf_threshold: float = 0.25) -> List[List[Detection]]:
         """
-        Runs batched YOLO inference for optimal GPU / AVX throughput.
+        Executa inferência YOLO em lote (batch) para throughput otimizado em GPU / AVX.
         """
         if len(images) == 0:
             return []
 
-        # If any images are empty or None, fallback to individual predict for safety
+        # Se alguma imagem estiver vazia ou for None, faz fallback para predict individual por segurança
         valid_images = [img for img in images if img is not None and getattr(img, "size", 0) > 0]
         if len(valid_images) != len(images):
             return [self.predict(img, conf_threshold=conf_threshold) for img in images]

@@ -1,5 +1,5 @@
 """
-Unit tests for domain entities and evaluation metrics.
+Testes unitários para entidades de domínio e métricas de avaliação.
 """
 
 import pytest
@@ -44,8 +44,8 @@ def test_bounding_box_yolo_roundtrip():
 def test_iou_calculation():
     box_a = BoundingBox(xmin=0.0, ymin=0.0, xmax=10.0, ymax=10.0)
     box_b = BoundingBox(xmin=5.0, ymin=0.0, xmax=15.0, ymax=10.0)
-    # Intersection: [5, 0] to [10, 10] -> 5 * 10 = 50
-    # Area A = 100, Area B = 100, Union = 150
+    # Interseção: [5, 0] a [10, 10] -> 5 * 10 = 50
+    # Área A = 100, Área B = 100, União = 150
     # IoU = 50 / 150 = 1/3
     assert pytest.approx(box_a.iou(box_b), abs=1e-4) == 1.0 / 3.0
 
@@ -70,7 +70,7 @@ def test_vectorized_iou_matrix():
 
 
 def test_evaluate_detections_metrics():
-    # 1 image, 1 GT, 1 perfect prediction
+    # 1 imagem, 1 GT, 1 predição perfeita
     gt = [Detection(bbox=BoundingBox(10, 10, 50, 50), class_id=0, class_name="nymph")]
     pred = [Detection(bbox=BoundingBox(10, 10, 50, 50), class_id=0, class_name="nymph", confidence=0.95)]
 
@@ -82,7 +82,7 @@ def test_evaluate_detections_metrics():
 
 
 def test_evaluate_detections_false_positives_without_ground_truth():
-    # 1 image with false alarm prediction and NO ground truth
+    # 1 imagem com predição de falso alarme e SEM ground truth
     pred = [Detection(bbox=BoundingBox(10, 10, 50, 50), class_id=0, class_name="nymph", confidence=0.85)]
     report = evaluate_detections([[pred[0]]], [[]])
 

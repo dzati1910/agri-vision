@@ -1,8 +1,8 @@
 """
-Model Exporter and ONNX Graph Generator.
+Exportador de Modelos e Gerador de Grafo ONNX.
 
-Supports exporting YOLOv8/v11 weights to ONNX format and creating minimal
-reproducible ONNX test graphs for edge validation.
+Suporta exportação de pesos YOLOv8/v11 para o formato ONNX e criação de grafos ONNX
+mínimos reprodutíveis para validação em dispositivos de borda (edge).
 """
 
 from __future__ import annotations
@@ -15,21 +15,21 @@ import onnx
 
 class MiniPestYOLOHead(nn.Module):
     """
-    Minimal PyTorch detection head producing YOLO-compatible output tensors:
-    Output shape: (Batch, 4 + num_classes, num_anchors).
+    Cabeça de detecção PyTorch mínima que produz tensores de saída compatíveis com YOLO:
+    Shape de saída: (Batch, 4 + num_classes, num_anchors).
     """
     def __init__(self, num_classes: int = 3, num_anchors: int = 8400) -> None:
         super().__init__()
         self.num_classes = num_classes
         self.num_anchors = num_anchors
-        # Lightweight conv layers simulating backbone + head
+        # Camadas convolucionais leves simulando backbone + head
         self.backbone = nn.Sequential(
             nn.Conv2d(3, 16, kernel_size=3, stride=2, padding=1),
             nn.BatchNorm2d(16),
             nn.SiLU(),
             nn.AdaptiveAvgPool2d((20, 20))
         )
-        # 1x1 Conv projection to generate candidate anchor boxes (YOLO architecture)
+        # Projeção Conv 1x1 para gerar anchor boxes candidatas (arquitetura YOLO)
         self.head = nn.Conv2d(16, 4 + num_classes, kernel_size=1)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
@@ -45,7 +45,7 @@ class MiniPestYOLOHead(nn.Module):
 
 
 class ModelExporter:
-    """Handles PyTorch to ONNX serialization, validation, and metadata embedding."""
+    """Gerencia serialização de PyTorch para ONNX, validação e incorporação de metadados."""
 
     @staticmethod
     def export_yolo_to_onnx(
@@ -56,7 +56,7 @@ class ModelExporter:
         dynamic: bool = True
     ) -> str:
         """
-        Exports Ultralytics model to ONNX with dynamic batch support.
+        Exporta modelo Ultralytics para ONNX com suporte a batch dinâmico.
         """
         import shutil
         from ultralytics import YOLO
@@ -85,8 +85,8 @@ class ModelExporter:
         weight_type: Optional[Any] = None
     ) -> str:
         """
-        Applies dynamic INT8 quantization to an ONNX model, reducing model size
-        and accelerating inference on CPU targets using onnxruntime.quantization.
+        Aplica quantização dinâmica INT8 a um modelo ONNX, reduzindo o tamanho do modelo
+        e acelerando a inferência em alvos CPU usando onnxruntime.quantization.
         """
         from onnxruntime.quantization import quantize_dynamic, QuantType
 
@@ -112,8 +112,8 @@ class ModelExporter:
         input_size: Tuple[int, int] = (640, 640)
     ) -> str:
         """
-        Generates a valid, self-contained ONNX detection model for automated testing,
-        CI/CD, and offline edge verification.
+        Gera um modelo de detecção ONNX válido e autocontido para testes automatizados,
+        CI/CD e verificação offline em borda (edge).
         """
         p = Path(output_path)
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -138,7 +138,7 @@ class ModelExporter:
             dynamic_shapes=dynamic_shapes,
         )
 
-        # Validate ONNX graph
+        # Valida o grafo ONNX
         onnx_model = onnx.load(str(p))
         onnx.checker.check_model(onnx_model)
 

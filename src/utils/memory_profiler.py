@@ -1,10 +1,10 @@
 """
-Memory Profiler and Buffer Inspector for Low-Level Analysis.
+Profiler de Memória e Inspetor de Buffers para Análise em Baixo Nível.
 
-Bridges Python 3.13 NumPy memory model with C pointer and memory layout concepts:
-- Strided slicing (char* offset arithmetic without malloc).
-- C_CONTIGUOUS vs F_CONTIGUOUS cache line locality.
-- Buffer sharing (inspecting array.base and __array_interface__).
+Faz ponte entre o modelo de memória do NumPy no Python 3.13 e conceitos de ponteiros e layout de memória em C:
+- Fatiamento com strides (aritmética de deslocamento char* sem malloc).
+- Localidade de cache line C_CONTIGUOUS vs F_CONTIGUOUS.
+- Compartilhamento de buffer (inspecionando array.base e __array_interface__).
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ import numpy as np
 
 @dataclass(frozen=True)
 class BufferLayout:
-    """Detailed memory descriptor equivalent to a C struct array header."""
+    """Descritor detalhado de memória equivalente a um cabeçalho de array struct em C."""
     pointer_address: int
     total_bytes: int
     shape: Tuple[int, ...]
@@ -27,13 +27,13 @@ class BufferLayout:
 
 
 class MemoryProfiler:
-    """Inspects low-level memory buffers of image arrays and slices."""
+    """Inspeciona buffers de memória de baixo nível de arrays de imagem e fatias."""
 
     @staticmethod
     def inspect_buffer(arr: np.ndarray) -> BufferLayout:
         """
-        Extracts raw memory attributes from a NumPy array.
-        In C: struct PyArrayObject -> data, dimensions, strides, flags.
+        Extrai atributos brutos de memória de um array NumPy.
+        Em C: struct PyArrayObject -> data, dimensions, strides, flags.
         """
         interface = arr.__array_interface__
         ptr = interface["data"][0]
@@ -52,10 +52,10 @@ class MemoryProfiler:
     @staticmethod
     def verify_zero_copy_slice(original: np.ndarray, sliced: np.ndarray) -> bool:
         """
-        Proves whether `sliced` is a zero-copy pointer view into `original`'s RAM buffer.
-        If True, creating this slice involved 0 bytes of heap allocation (malloc).
+        Comprova se `sliced` é uma view de ponteiro zero-copy para o buffer de RAM de `original`.
+        Se True, criar essa fatia envolveu 0 bytes de alocação na heap (malloc).
         """
-        # Sliced array's base pointer references the original array or its parent
+        # O ponteiro base do array fatiado referencia o array original ou seu pai
         return sliced.base is original or (original.base is not None and sliced.base is original.base)
 
     @staticmethod
@@ -65,7 +65,7 @@ class MemoryProfiler:
         tile_shape: Tuple[int, int, int]
     ) -> Dict[str, Any]:
         """
-        Calculates RAM saved by using strided views vs copying tiles into RAM.
+        Calcula a RAM economizada ao usar strided views em vez de copiar tiles na RAM.
         """
         bytes_per_pixel = 1  # uint8 = 1 byte
         h, w, c = image_shape
@@ -73,7 +73,7 @@ class MemoryProfiler:
 
         orig_mb = (h * w * c * bytes_per_pixel) / (1024 * 1024)
         naive_copied_tiles_mb = (num_tiles * th * tw * tc * bytes_per_pixel) / (1024 * 1024)
-        view_metadata_bytes = num_tiles * 128  # ~128 bytes per PyArrayObject header
+        view_metadata_bytes = num_tiles * 128  # ~128 bytes por cabeçalho PyArrayObject
         view_metadata_mb = view_metadata_bytes / (1024 * 1024)
 
         savings_ratio = (naive_copied_tiles_mb / max(view_metadata_mb, 1e-6))

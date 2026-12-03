@@ -1,5 +1,5 @@
 """
-Unit tests for vectorized NMS, Soft-NMS, and Weighted Boxes Fusion.
+Testes unitários para NMS vetorizado, Soft-NMS e Weighted Boxes Fusion.
 """
 
 import pytest
@@ -16,18 +16,18 @@ from src.core.nms import (
 
 
 def test_nms_suppression():
-    # Two heavily overlapping boxes, one with higher score
+    # Duas boxes com forte sobreposição, uma com score maior
     boxes = np.array([
         [10.0, 10.0, 50.0, 50.0],
         [12.0, 12.0, 50.0, 50.0],  # IoU > 0.8
-        [100.0, 100.0, 150.0, 150.0]  # Disjoint box
+        [100.0, 100.0, 150.0, 150.0]  # Box disjunta
     ], dtype=np.float32)
     scores = np.array([0.9, 0.7, 0.85], dtype=np.float32)
 
     keep = nms_numpy(boxes, scores, iou_threshold=0.5)
-    # Box 1 should be suppressed by Box 0; Box 2 must be kept
+    # A Box 1 deve ser suprimida pela Box 0; a Box 2 deve ser mantida
     assert set(keep) == {0, 2}
-    assert keep[0] == 0  # Sorted by score
+    assert keep[0] == 0  # Ordenado por score
 
 
 def test_soft_nms_decay():
@@ -38,7 +38,7 @@ def test_soft_nms_decay():
     scores = np.array([0.9, 0.8], dtype=np.float32)
 
     keep_idx, updated_scores = soft_nms_numpy(boxes, scores, iou_threshold=0.5, sigma=0.5)
-    # Soft NMS should keep both, but the second box's score must be penalized
+    # Soft-NMS deve manter ambas, mas o score da segunda box precisa ser penalizado
     assert len(keep_idx) == 2
     assert updated_scores[1] < 0.8
 
@@ -49,7 +49,7 @@ def test_weighted_boxes_fusion():
 
     fused = weighted_boxes_fusion([b1, b2], iou_threshold=0.5)
     assert len(fused) == 1
-    # Coordinates should be exactly the midpoint since confidences are equal
+    # As coordenadas devem ser exatamente o ponto médio, pois as confianças são iguais
     assert pytest.approx(fused[0].bbox.xmin) == 11.0
     assert pytest.approx(fused[0].bbox.ymin) == 11.0
     assert pytest.approx(fused[0].bbox.xmax) == 51.0
@@ -57,7 +57,7 @@ def test_weighted_boxes_fusion():
 
 
 def test_apply_nms_class_aware():
-    # Overlapping boxes of DIFFERENT classes should NOT suppress each other
+    # Boxes sobrepostas de classes DIFERENTES NÃO devem suprimir uma à outra
     b1 = Detection(BoundingBox(10.0, 10.0, 50.0, 50.0), class_id=0, class_name="nymph", confidence=0.9)
     b2 = Detection(BoundingBox(11.0, 11.0, 51.0, 51.0), class_id=1, class_name="adult", confidence=0.85)
 
@@ -66,17 +66,17 @@ def test_apply_nms_class_aware():
 
 
 def test_soft_nms_unsorted_scores_preserves_original_indices():
-    # Box 0 has lower score, Box 1 has higher score and distinct coordinates
+    # A Box 0 tem score menor, a Box 1 tem score maior e coordenadas distintas
     boxes = np.array([
-        [0.0, 0.0, 10.0, 10.0],       # Box 0 (weaker)
-        [100.0, 100.0, 110.0, 110.0]  # Box 1 (stronger)
+        [0.0, 0.0, 10.0, 10.0],       # Box 0 (mais fraca)
+        [100.0, 100.0, 110.0, 110.0]  # Box 1 (mais forte)
     ], dtype=np.float32)
     scores = np.array([0.4, 0.95], dtype=np.float32)
 
-    # Filter with score_threshold=0.5: only Box 1 should survive
+    # Filtra com score_threshold=0.5: apenas a Box 1 deve sobreviver
     keep_idx, keep_scores = soft_nms_numpy(boxes, scores, score_threshold=0.5)
     assert len(keep_idx) == 1
-    assert keep_idx[0] == 1  # Must map to original index 1!
+    assert keep_idx[0] == 1  # Deve mapear para o índice original 1!
     assert keep_scores[0] == pytest.approx(0.95)
     assert np.allclose(boxes[keep_idx[0]], [100.0, 100.0, 110.0, 110.0])
 
@@ -123,12 +123,12 @@ def test_weighted_boxes_fusion_invalid_iou_raises():
 
 
 def test_nms_empty_or_single():
-    # Empty
+    # Vazio
     assert len(nms_numpy(np.zeros((0, 4), dtype=np.float32), np.array([], dtype=np.float32))) == 0
-    # Single
+    # Único
     single = nms_numpy(np.array([[0, 0, 10, 10]], dtype=np.float32), np.array([0.9], dtype=np.float32))
     assert list(single) == [0]
-    # apply_nms empty and single
+    # apply_nms vazio e único
     assert apply_nms([]) == []
     b = Detection(BoundingBox(0, 0, 10, 10), class_id=0, class_name="nymph", confidence=0.8)
     assert len(apply_nms([b])) == 1
@@ -184,7 +184,7 @@ def test_border_aware_box_fusion_area_ratio_threshold_validation():
 
 
 def test_border_aware_box_fusion_multi_fragment_connected_components():
-    # Multi-tile seam: 2 truncated fragments and 1 full box of the same pest
+    # Junção multi-tile: 2 fragmentos truncados e 1 box completa da mesma praga
     d1 = Detection(BoundingBox(100, 100, 120, 140), class_id=0, class_name="nymph", confidence=0.85)
     d2 = Detection(BoundingBox(110, 100, 130, 140), class_id=0, class_name="nymph", confidence=0.90)
     d3 = Detection(BoundingBox(100, 100, 135, 140), class_id=0, class_name="nymph", confidence=0.75)

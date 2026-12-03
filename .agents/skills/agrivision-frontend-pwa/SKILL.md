@@ -1,31 +1,31 @@
 ---
 name: agrivision-frontend-pwa
 description: >-
-  Use when building, updating, or testing the AgriVision mobile PWA, Preact/Vite
-  TypeScript UI, camera capture/canvas prep, IndexedDB offline sync queue, row
-  heatmap views, or Caddy HTTPS deployment config.
+  Use ao construir, atualizar ou testar o PWA mobile do AgriVision, a UI em
+  Preact/Vite TypeScript, captura de câmera/preparo em canvas, fila de sincronização
+  offline no IndexedDB, visualizações de heatmap por fila ou configuração de deploy HTTPS com Caddy.
 ---
 
-# AgriVision Mobile Field PWA Workflow
+# Fluxo do PWA Mobile de Campo do AgriVision
 
-## Core Responsibilities
-1. **Contract-First Types & Track Boundary:**
-   - Never hand-write API TypeScript DTOs. Generate types strictly via `npm run gen:types` from `api/openapi-v1.yaml` and run the Vite mock server (`VITE_USE_MOCK=true npm run dev`) when backend PRs are in flight.
-   - Keep all source edits inside `frontend/` and `deploy/` (`src/web/dist/` is strictly compiled build output). Never edit Python files under `src/` or `Makefile` directly; coordinate backend changes through `api/openapi-v1.yaml` and Track 1.
-2. **Adaptive Field Media Pipeline (`<= 16 MP` vs `> 16 MP`):**
+## Responsabilidades Principais
+1. **Tipos Contract-First e Limite de Trilha:**
+   - Nunca escreva DTOs TypeScript da API manualmente. Gere tipos estritamente via `npm run gen:types` a partir de `api/openapi-v1.yaml` e execute o servidor mock do Vite (`VITE_USE_MOCK=true npm run dev`) enquanto PRs de backend estiverem em andamento.
+   - Mantenha todas as edições de código-fonte dentro de `frontend/` e `deploy/` (`src/web/dist/` é estritamente saída compilada de build). Nunca edite arquivos Python sob `src/` ou `Makefile` diretamente; coordene alterações de backend via `api/openapi-v1.yaml` e a Trilha 1.
+2. **Pipeline Adaptativo de Mídia de Campo (`<= 16 MP` vs `> 16 MP`):**
    - Capture via `<input type="file" accept="image/*" capture="environment">`.
-   - Decode via `createImageBitmap(file)` inside `try/finally`, calling `bitmap.close()` immediately after `<canvas>` draw and revoking ObjectURLs to prevent ~200 MB mobile RAM spikes.
-   - If `width * height > 16_000_000` (e.g., Galaxy S25 50MP): extract a native-resolution center crop (`<= 1280x1280`, JPEG `0.90`, zero downscale), send `is_full_image=false` to `POST /api/v1/inspections/triage`, display a subtle center aiming reticle + POP 03 tips (4:3 native, Scene Optimizer OFF, 3x lens), and upload the raw file via `PUT /api/v1/inspections/{id}/full-image`.
-   - If `width * height <= 16_000_000` (e.g., 8–12MP field phones): keep the full leaf frame (JPEG `0.92`, zero downscale) and send once with `is_full_image=true` so edge pests are preserved without a second `PUT /full-image` upload.
-3. **Offline Resilience (`idb` + Workbox):**
-   - Queue ONLY network failures, timeouts, and transient `502`/`503`/`504` responses in `IndexedDB`. NEVER queue HTTP `400`, `401`, `403`, `413`, or `422` (`low_resolution` / `blurry_image` / `invalid_image`): on `422`, show Portuguese retake guidance; on `401`/`403`, clear saved PIN and re-prompt; on `400`/`413`, display actionable error feedback.
-   - Guard queue flushes with `navigator.locks` and catch `QuotaExceededError`. Only transition `pending_triage -> pending_full_image` (dropping `triageBlob`) for `is_full_image === false` (`> 16 MP`) once `inspection_id` returns; `is_full_image === true` completes in one step.
-   - Configure `vite-plugin-pwa` (Workbox) with `NetworkOnly` for `/api/v1/*` and `?pin=` routes; emit production static files into `src/web/dist/` (no Node runtime in production).
-4. **Access Control & Human-First UI:**
-   - Parse `?pin=` links on startup, persist in `localStorage`, and strip `?pin=` via `history.replaceState`. Send `X-Access-Pin` (when present; omit when `role === "open"` without PIN) on every `fetch()`, including `.xlsx`, `.zip`, and `/api/v1/inspections/{id}/image` Blob/ObjectURL loads (never raw `<a href download>` or `<img src="/api/v1/...">`; revoke image ObjectURLs on drawer close).
-   - Treat `role === "open"` identically to `"team"`; in `"analyst"` mode, hide capture, treatment logging, area creation, and `.zip` dataset export.
-   - Organize field capture and heatmaps around `Área -> Fila -> Ponto`, render absent `SPAD-502` as `"N/D"`, identify classes by semantic `PestClass` names (never hardcoded integer IDs), surface `model_mode !== "real_5class"` banners clearly, and never display low-level blur/resolution metrics in analytics tables or exports.
+   - Decodifique via `createImageBitmap(file)` dentro de `try/finally`, chamando `bitmap.close()` imediatamente após desenhar no `<canvas>` e revogando ObjectURLs para evitar picos de ~200 MB de RAM no celular.
+   - Se `width * height > 16_000_000` (ex.: Galaxy S25 50MP): extraia um recorte central em resolução nativa (`<= 1280x1280`, JPEG `0.90`, zero downscale), envie `is_full_image=false` para `POST /api/v1/inspections/triage`, exiba uma mira visual central sutil + dicas do POP 03 (4:3 nativo, Otimizador de Cena desligado, lente 3x) e envie o arquivo bruto via `PUT /api/v1/inspections/{id}/full-image`.
+   - Se `width * height <= 16_000_000` (ex.: celulares de campo de 8–12MP): mantenha o quadro inteiro da folha (JPEG `0.92`, zero downscale) e envie uma única vez com `is_full_image=true` para preservar pragas nas bordas sem um segundo upload `PUT /full-image`.
+3. **Resiliência Offline (`idb` + Workbox):**
+   - Enfileire APENAS falhas de rede, timeouts e respostas transitórias `502`/`503`/`504` no `IndexedDB`. NUNCA enfileire HTTP `400`, `401`, `403`, `413` ou `422` (`low_resolution` / `blurry_image` / `invalid_image`): em `422`, exiba orientação em português para refazer a foto; em `401`/`403`, limpe o PIN salvo e solicite novamente; em `400`/`413`, exiba feedback de erro acionável.
+   - Proteja execuções de flush da fila com `navigator.locks` e capture `QuotaExceededError`. Apenas faça a transição `pending_triage -> pending_full_image` (descartando `triageBlob`) para `is_full_image === false` (`> 16 MP`) após `inspection_id` retornar; `is_full_image === true` conclui em uma única etapa.
+   - Configure `vite-plugin-pwa` (Workbox) com `NetworkOnly` para `/api/v1/*` e rotas `?pin=`; emita os arquivos estáticos de produção em `src/web/dist/` (sem runtime Node em produção).
+4. **Controle de Acesso e UI Voltada para Humanos:**
+   - Interprete links `?pin=` na inicialização, persista em `localStorage` e remova `?pin=` via `history.replaceState`. Envie `X-Access-Pin` (quando presente; omita quando `role === "open"` sem PIN) em todo `fetch()`, incluindo carregamentos de Blob/ObjectURL para `.xlsx`, `.zip` e `/api/v1/inspections/{id}/image` (nunca `<a href download>` ou `<img src="/api/v1/...">` crus; revogue ObjectURLs de imagem ao fechar a gaveta).
+   - Trate `role === "open"` de forma idêntica a `"team"`; no modo `"analyst"`, oculte captura, registro de tratamento, criação de área e exportação `.zip` de dataset.
+   - Organize a captura de campo e os heatmaps em torno de `Área -> Fila -> Ponto`, renderize `SPAD-502` ausente como `"N/D"`, identifique classes pelos nomes semânticos `PestClass` (nunca IDs inteiros hardcoded), exiba banners de `model_mode !== "real_5class"` com clareza e nunca exiba métricas de baixo nível de blur/resolução em tabelas analíticas ou exportações.
 
-## Verification Checklist
-- Run `cd frontend && npm run gen:types && npm test && npm run typecheck && npm run build` and verify clean output in `src/web/dist/`.
-- Run Playwright mobile viewport (`390x844`) tests covering `<=16MP` vs `>16MP` upload branching, offline/online queue sync, `422` non-queueing rejection UX, `analyst` vs `open`/`team` isolation, authenticated Blob downloads, `model_mode` banner, and zero horizontal overflow.
+## Checklist de Verificação
+- Execute `cd frontend && npm run gen:types && npm test && npm run typecheck && npm run build` e verifique a saída limpa em `src/web/dist/`.
+- Execute testes Playwright em viewport mobile (`390x844`) cobrindo a ramificação de upload `<=16MP` vs `>16MP`, sincronização da fila offline/online, UX de rejeição sem enfileiramento no `422`, isolamento `analyst` vs `open`/`team`, downloads autenticados via Blob, banner de `model_mode` e zero overflow horizontal.

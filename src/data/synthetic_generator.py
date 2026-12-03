@@ -1,12 +1,12 @@
 """
-Synthetic High-Resolution Agronomic Data Generator.
+Gerador Sintético de Dados Agronômicos em Alta Resolução.
 
-Generates realistic procedural grapevine leaf (Vitis vinifera) canvases with:
-1. Procedural primary and secondary leaf venation.
-2. Chlorophyll spatial gradients and chlorotic patches.
-3. Planococcus citri (cochonilha-farinhenta) colonies with waxy filament textures,
-   adhering biologically to leaf veins and petiole axils.
-4. SPAD-502 chlorophyll sensor readings inversely correlated with insect count (Beer-Lambert optical density).
+Gera canvases procedurais realistas de folhas de videira (Vitis vinifera) com:
+1. Venação foliar primária e secundária procedural.
+2. Gradientes espaciais de clorofila e manchas cloróticas.
+3. Colônias de Planococcus citri (cochonilha-farinhenta) com texturas de filamentos cerosos,
+   aderindo biologicamente às nervuras foliares e axilas do pecíolo.
+4. Leituras do sensor de clorofila SPAD-502 inversamente correlacionadas à contagem de insetos (densidade óptica de Beer-Lambert).
 """
 
 from __future__ import annotations
@@ -21,13 +21,13 @@ from src.domain.entities import BoundingBox, Detection, LeafSample, PestClass
 
 class SyntheticVinePestGenerator:
     """
-    Procedural generator for high-resolution vine leaf images with microscopic pests.
-    Designed for controlled benchmarking of SAHI vs Standard Resize inference.
+    Gerador procedural para imagens de folhas de videira em alta resolução com pragas microscópicas.
+    Projetado para benchmarking controlado de inferência SAHI vs Standard Resize.
     """
 
     def __init__(self, seed: Optional[int] = 42) -> None:
-        # Instance-local RNGs — does NOT mutate global random/numpy state.
-        # This makes parallel dataset generation thread-safe and reproducible.
+        # RNGs locais à instância — NÃO altera o estado global de random/numpy.
+        # Isso torna a geração paralela de datasets thread-safe e reprodutível.
         self._rng = np.random.default_rng(seed)
         self._py_rng = random.Random(seed)
 
@@ -41,74 +41,74 @@ class SyntheticVinePestGenerator:
         pest_count: Optional[int] = None
     ) -> Tuple[np.ndarray, LeafSample]:
         """
-        Creates a high-resolution leaf image with ground-truth pest annotations.
+        Cria uma imagem de folha em alta resolução com anotações de ground truth de pragas.
         
         Args:
-            sample_id: Unique image identifier.
-            plant_id: Biological plant identifier (e.g., 'PLANT_07').
-            treatment: Experimental treatment level ('T0', 'T1', 'T2', 'T3').
-            width: Image width in pixels (e.g. 3840 for 4K UHD or 8160 for 50MP).
-            height: Image height in pixels.
-            pest_count: Specific pest count or randomly determined by treatment.
+            sample_id: Identificador único da imagem.
+            plant_id: Identificador biológico da planta (ex.: 'PLANT_07').
+            treatment: Nível de tratamento experimental ('T0', 'T1', 'T2', 'T3').
+            width: Largura da imagem em pixels (ex.: 3840 para 4K UHD ou 8160 para 50MP).
+            height: Altura da imagem em pixels.
+            pest_count: Contagem específica de pragas ou determinada aleatoriamente pelo tratamento.
             
         Returns:
-            Tuple of (image_bgr_numpy, leaf_sample_entity).
+            Tupla de (image_bgr_numpy, leaf_sample_entity).
         """
-        # Determine pest distribution by treatment level
+        # Determina a distribuição de pragas pelo nível de tratamento
         if pest_count is None:
-            if treatment == "T0":  # Control: zero pests
+            if treatment == "T0":  # Controle: zero pragas
                 n_pests = 0
-            elif treatment == "T1":  # Light infestation
+            elif treatment == "T1":  # Infestação leve
                 n_pests = self._py_rng.randint(3, 8)
-            elif treatment == "T2":  # Moderate infestation
+            elif treatment == "T2":  # Infestação moderada
                 n_pests = self._py_rng.randint(12, 25)
-            elif treatment == "T3":  # Severe infestation
+            elif treatment == "T3":  # Infestação severa
                 n_pests = self._py_rng.randint(35, 60)
             else:
                 n_pests = self._py_rng.randint(5, 20)
         else:
             n_pests = pest_count
 
-        # Physiological SPAD-502 reading simulation:
-        # Healthy grapevine SPAD ~ 46.0 - 52.0. Severe infestation drops down to ~ 22.0 - 28.0
+        # Simulação fisiológica da leitura SPAD-502:
+        # Videira saudável SPAD ~ 46.0 - 52.0. Infestação severa cai para ~ 22.0 - 28.0
         base_spad = 48.0 - (0.45 * n_pests) + self._py_rng.uniform(-1.5, 1.5)
         spad_value = max(18.0, min(55.0, round(base_spad, 1)))
 
-        # 1. Base leaf canvas with chlorophyll gradient
-        # OpenCV uses BGR ordering: [B, G, R]
+        # 1. Canvas base da folha com gradiente de clorofila
+        # OpenCV usa ordenação BGR: [B, G, R]
         canvas = np.zeros((height, width, 3), dtype=np.uint8)
 
-        # Base leaf green (Vitis vinifera healthy parenchyma)
-        # Deep forest/olive green with subtle noise
+        # Verde base da folha (parênquima saudável de Vitis vinifera)
+        # Verde floresta/oliva profundo com ruído sutil
         base_b = self._py_rng.randint(25, 40)
         base_g = self._py_rng.randint(110, 140)
         base_r = self._py_rng.randint(35, 55)
 
         canvas[:, :] = [base_b, base_g, base_r]
 
-        # Add Gaussian texture noise to simulate cellular cuticle
+        # Adiciona ruído gaussiano de textura para simular a cutícula celular
         noise = self._rng.normal(0, 7, (height, width, 3)).astype(np.int16)
         canvas = np.clip(canvas.astype(np.int16) + noise, 0, 255).astype(np.uint8)
 
-        # 2. Draw procedural leaf veins (primary + secondary)
-        # Planococcus citri biologically aggregates along veins to feed on phloem sap
+        # 2. Desenha nervuras foliares procedurais (primária + secundárias)
+        # Planococcus citri agrega-se biologicamente ao longo das nervuras para se alimentar da seiva do floema
         center_x = width // 2
         petiole_y = int(height * 0.95)
         apex_y = int(height * 0.1)
 
-        vein_color = (base_b + 25, base_g + 35, base_r + 30)  # Lighter pale green
+        vein_color = (base_b + 25, base_g + 35, base_r + 30)  # Verde pálido mais claro
 
-        # Primary central vein (from petiole to apex)
+        # Nervura central primária (do pecíolo ao ápice)
         cv2.line(canvas, (center_x, petiole_y), (center_x, apex_y), vein_color, thickness=max(4, width // 400))
 
-        # Secondary lateral veins radiating outward
+        # Nervuras laterais secundárias irradiando para fora
         num_lateral_pairs = 7
         vein_endpoints: List[Tuple[int, int]] = []
 
         for i in range(1, num_lateral_pairs + 1):
             fraction = i / (num_lateral_pairs + 1)
             vy = int(petiole_y - fraction * (petiole_y - apex_y))
-            # Angle upwards
+            # Ângulo para cima
             offset_y = int(height * 0.15)
             left_x = int(width * 0.15)
             right_x = int(width * 0.85)
@@ -120,22 +120,22 @@ class SyntheticVinePestGenerator:
             vein_endpoints.append((left_x, vy - offset_y))
             vein_endpoints.append((right_x, vy - offset_y))
 
-        # 3. Add chlorosis (yellowing) patches if pest count is high (sooty mold / sap drainage)
+        # 3. Adiciona manchas de clorose (amarelecimento) se a contagem de pragas for alta (fumagina / drenagem de seiva)
         if n_pests > 10:
             for _ in range(min(15, n_pests // 3)):
                 cx = self._py_rng.randint(int(width * 0.2), int(width * 0.8))
                 cy = self._py_rng.randint(int(height * 0.2), int(height * 0.8))
                 radius = self._py_rng.randint(width // 40, width // 15)
-                # Chlorotic yellow overlay [B, G, R]
+                # Sobreposição amarelo clorótico [B, G, R]
                 cv2.circle(canvas, (cx, cy), radius, (30, 180, 200), -1)
-            # Blur chlorosis into the leaf tissue
+            # Suaviza a clorose no tecido foliar
             canvas = cv2.GaussianBlur(canvas, (51, 51), 0)
 
-        # 4. Synthesize Planococcus citri pests
+        # 4. Sintetiza pragas Planococcus citri
         detections: List[Detection] = []
 
         for p_idx in range(n_pests):
-            # 80% chance to be near a vein, 20% random on lamina
+            # 80% de chance de estar perto de uma nervura, 20% aleatório na lâmina foliar
             if self._py_rng.random() < 0.80 and vein_endpoints:
                 anchor = self._py_rng.choice(vein_endpoints)
                 px = int(np.clip(
@@ -150,37 +150,37 @@ class SyntheticVinePestGenerator:
                 px = self._py_rng.randint(int(width * 0.15), int(width * 0.85))
                 py = self._py_rng.randint(int(height * 0.15), int(height * 0.85))
 
-            # Determine pest development stage
+            # Determina o estágio de desenvolvimento da praga
             stage_roll = self._py_rng.random()
             if stage_roll < 0.60:
                 stage = PestClass.NYMPH
                 cid = 0
                 cname = "planococcus_citri_nymph"
-                # Nymph size: 1.5 - 2.5 mm -> approx 18 - 32 pixels in high-res
+                # Tamanho da ninfa: 1.5 - 2.5 mm -> aprox. 18 - 32 pixels em alta resolução
                 w_px = self._py_rng.randint(18, 30)
                 h_px = int(w_px * self._py_rng.uniform(1.2, 1.5))
             elif stage_roll < 0.85:
                 stage = PestClass.ADULT
                 cid = 1
                 cname = "planococcus_citri_adult"
-                # Adult female size: 3.0 - 4.5 mm -> approx 34 - 55 pixels
+                # Tamanho da fêmea adulta: 3.0 - 4.5 mm -> aprox. 34 - 55 pixels
                 w_px = self._py_rng.randint(32, 50)
                 h_px = int(w_px * self._py_rng.uniform(1.3, 1.6))
             else:
                 stage = PestClass.OVISAC
                 cid = 2
                 cname = "planococcus_citri_ovisac"
-                # Ovisac cottony mass
+                # Massa algodonosa do ovissaco
                 w_px = self._py_rng.randint(45, 70)
                 h_px = int(w_px * self._py_rng.uniform(1.1, 1.4))
 
-            # Draw pest morphology on canvas
-            # Body: oval with chalky white/cream waxy coating
+            # Desenha a morfologia da praga no canvas
+            # Corpo: oval com revestimento ceroso branco-calcário/creme
             angle = self._py_rng.uniform(0, 180)
             center = (px, py)
             axes = (w_px // 2, h_px // 2)
 
-            # Waxy white body: [230, 240, 245]
+            # Corpo branco ceroso: [230, 240, 245]
             body_color = (
                 self._py_rng.randint(220, 245),
                 self._py_rng.randint(235, 250),
@@ -188,14 +188,14 @@ class SyntheticVinePestGenerator:
             )
             cv2.ellipse(canvas, center, axes, angle, 0, 360, body_color, -1)
 
-            # Draw perimeter filaments (characteristic lateral wax tassels)
+            # Desenha filamentos periféricos (filamentos cerosos laterais característicos)
             for _ in range(6):
                 filament_len = self._py_rng.randint(3, 7)
                 fx = int(px + (w_px // 2 + filament_len) * math.cos(math.radians(self._py_rng.uniform(0, 360))))
                 fy = int(py + (h_px // 2 + filament_len) * math.sin(math.radians(self._py_rng.uniform(0, 360))))
                 cv2.line(canvas, (px, py), (fx, fy), (240, 250, 255), 1)
 
-            # Compute exact tight bounding box of rotated ellipse with margin for wax filaments
+            # Calcula a bounding box justa exata da elipse rotacionada com margem para os filamentos de cera
             rad = math.radians(angle)
             cos_a = math.cos(rad)
             sin_a = math.sin(rad)

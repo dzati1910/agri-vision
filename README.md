@@ -1,4 +1,4 @@
-# 🍇 AgriVision: High-Resolution Pest Detection Framework
+# AgriVision: Framework de Detecção de Pestes em Alta Resolução
 
 <div align="center">
 
@@ -28,7 +28,7 @@ O projeto combina **SAHI (Slicing Aided Hyper Inference)** com **PyTorch YOLOv8*
 
 ---
 
-### ⚡ Destaques Técnicos
+### Destaques Técnicos
 
 - **Preservação de Resolução Nativa**: Utiliza janelamento SAHI com sobreposição (tamanho 640x640 com 20% de overlap) para impedir que ninfas milimétricas desapareçam no redimensionamento padrão.
 - **Backend Modular PyTorch YOLOv8**: Suporte para pesos customizados, modelos pré-treinados e detector morfológico de referência.
@@ -39,7 +39,7 @@ O projeto combina **SAHI (Slicing Aided Hyper Inference)** com **PyTorch YOLOv8*
 
 ---
 
-### 📊 Benchmark: YOLO Padrão vs. SAHI Tiling
+### Benchmark: YOLO Padrão vs. SAHI Tiling
 
 Quando fotos em alta definição (3840x2160+) são comprimidas diretamente para 640x640, ninfas minúsculas (15 a 25 pixels) são destruídas pela interpolação. O SAHI processa fatias na resolução nativa e funde as predições globalmente:
 
@@ -54,7 +54,7 @@ Quando fotos em alta definição (3840x2160+) são comprimidas diretamente para 
 
 ---
 
-### 🏗️ Arquitetura do Sistema
+### Arquitetura do Sistema
 
 ```mermaid
 graph TD
@@ -92,7 +92,7 @@ graph TD
 
 ---
 
-### 📦 Estrutura do Repositório
+### Estrutura do Repositório
 
 ```text
 agri-vision-portfolio/
@@ -116,7 +116,7 @@ agri-vision-portfolio/
 
 ---
 
-### 🚀 Guia Rápido de Instalação e Execução
+### Guia Rápido de Instalação e Execução
 
 #### 1. Clonar e Configurar Ambiente
 ```bash
@@ -164,7 +164,7 @@ make test
 
 ---
 
-### 📄 Licença e Atribuição Institucional
+### Licença e Atribuição Institucional
 - **Licença**: [MIT License](LICENSE)
 - **Instituição**: Pesquisa aplicada desenvolvida no **IFSertãoPE** (Campus Petrolina Zona Rural).
 
@@ -190,7 +190,7 @@ It pairs **SAHI (Slicing Aided Hyper Inference)** with **PyTorch YOLOv8**, autom
 
 ---
 
-### ⚡ Highlights
+### Highlights
 
 - **Native Resolution Preservation**: Employs SAHI overlapping tiling (640x640 windows with 20% overlap) to prevent millimeter pests from vanishing due to naive downscaling.
 - **PyTorch YOLOv8 Backend**: Modular object detection with support for custom weights, pre-trained baselines, and fallback morphological detectors.
@@ -201,7 +201,7 @@ It pairs **SAHI (Slicing Aided Hyper Inference)** with **PyTorch YOLOv8**, autom
 
 ---
 
-### 📊 Benchmark: Standard YOLO vs. SAHI Tiling
+### Benchmark: Standard YOLO vs. SAHI Tiling
 
 When high-resolution smartphone images (3840x2160+) are downscaled directly to 640x640, microscopic nymphs (15–25 px) blur and disappear. SAHI processes native tiles and fuses detections globally:
 
@@ -216,7 +216,7 @@ When high-resolution smartphone images (3840x2160+) are downscaled directly to 6
 
 ---
 
-### 🏗️ System Architecture
+### System Architecture
 
 ```mermaid
 graph TD
@@ -254,7 +254,7 @@ graph TD
 
 ---
 
-### 📦 Project Structure
+### Project Structure
 
 ```text
 agri-vision-portfolio/
@@ -278,7 +278,7 @@ agri-vision-portfolio/
 
 ---
 
-### 🚀 Quickstart
+### Quickstart
 
 #### 1. Requirements & Installation
 ```bash
@@ -326,7 +326,7 @@ make test
 
 ---
 
-### 📄 License & Attribution
+### License & Attribution
 - **License**: [MIT License](LICENSE)
 - **Institution**: Developed as part of applied research at **IFSertãoPE** (Campus Petrolina Zona Rural).
 

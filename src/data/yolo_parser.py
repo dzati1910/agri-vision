@@ -1,8 +1,8 @@
 """
-YOLO Annotation Format Parser and Exporter.
+Parser e Exportador do Formato de Anotação YOLO.
 
-Handles normalized (cx, cy, w, h) coordinate conversion, file serialization,
-and dataset YAML configuration generation for Ultralytics YOLOv8/v11.
+Gerencia conversão de coordenadas normalizadas (cx, cy, w, h), serialização de arquivos
+e geração de arquivo YAML de configuração de dataset para Ultralytics YOLOv8/v11.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from src.domain.entities import BoundingBox, Detection
 
 
 class YOLOParser:
-    """Parser and serializer for Ultralytics YOLO .txt annotation format."""
+    """Parser e serializador para o formato de anotação .txt do Ultralytics YOLO."""
 
     @staticmethod
     def save_annotation(
@@ -24,7 +24,7 @@ class YOLOParser:
         img_height: int
     ) -> None:
         """
-        Saves detections to YOLO formatted text file:
+        Salva detecções em arquivo texto formatado para YOLO:
         <class_id> <norm_cx> <norm_cy> <norm_w> <norm_h>
         """
         p = Path(output_txt_path)
@@ -46,7 +46,7 @@ class YOLOParser:
         class_mapping: Optional[Dict[int, str]] = None
     ) -> List[Detection]:
         """
-        Loads YOLO annotation txt file and returns list of Detection objects.
+        Carrega arquivo txt de anotação YOLO e retorna lista de objetos Detection.
         """
         p = Path(txt_path)
         if not p.exists():
@@ -100,7 +100,7 @@ class YOLOParser:
         class_names: Optional[Dict[int, str]] = None
     ) -> None:
         """
-        Creates Ultralytics dataset.yaml configuration file.
+        Cria arquivo de configuração dataset.yaml do Ultralytics.
         """
         if class_names is None:
             class_names = {

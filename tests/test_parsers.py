@@ -1,5 +1,5 @@
 """
-Unit tests for YOLO and COCO dataset parsers and exporters.
+Testes unitários para parsers e exportadores de datasets YOLO e COCO.
 """
 
 from pathlib import Path
@@ -60,12 +60,12 @@ def test_coco_parser_export_and_load(tmp_path: Path):
 
 def test_yolo_parser_handles_corrupt_lines(tmp_path: Path):
     corrupt_file = tmp_path / "corrupt_label.txt"
-    # Content has header line, malformed line with strings, out-of-bounds line, and 1 valid line
+    # Conteúdo possui linha de cabeçalho, linha malformada com strings, linha fora dos limites e 1 linha válida
     corrupt_file.write_text(
         "class_id norm_cx norm_cy norm_w norm_h\n"
         "corrupted line with random words\n"
-        "0 0.5 0.5 -0.2 0.2\n"  # negative width -> ValueError in from_yolo, safely skipped
-        "0 0.5 0.5 0.2 0.2 0.95\n",  # valid line
+        "0 0.5 0.5 -0.2 0.2\n"  # largura negativa -> ValueError em from_yolo, ignorada com segurança
+        "0 0.5 0.5 0.2 0.2 0.95\n",  # linha válida
         encoding="utf-8"
     )
 

@@ -1,9 +1,9 @@
 """
-Dataset Generator & Anti-Leakage Validator.
+Gerador de Dataset e Validador Anti-Vazamento (Anti-Leakage).
 
-Generates high-resolution images, produces YOLO and COCO annotations,
-applies GroupKFold by Plant ID to guarantee biological independence,
-and audits for pseudoreplication.
+Gera imagens em alta resolução, produz anotações YOLO e COCO,
+aplica GroupKFold por Plant ID para garantir independência biológica
+e audita quanto à pseudorrepetição.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ def main():
     samples = []
     images = []
 
-    # 8 distinct grapevine plants, 4 leaves per plant = 32 images
+    # 8 plantas de videira distintas, 4 folhas por planta = 32 imagens
     plants = [f"PLANTA_{i:02d}" for i in range(1, 9)]
     treatments = ["T0", "T1", "T2", "T3"]
 
@@ -60,24 +60,24 @@ def main():
 
     print(f" -> Geradas {len(samples)} amostras de {len(plants)} plantas distintas.")
 
-    # 2. Split dataset strictly by Plant ID
+    # 2. Divide o dataset estritamente por Plant ID
     print("\n[2/3] Aplicando divisão estrita por Plant ID (GroupKFold)...")
     splitter = PlantIDGroupSplitter(n_splits=4)
     folds = splitter.split(samples, n_splits=4)
     train_samples, val_samples = folds[0]
 
-    # Audit leakage
+    # Audita vazamento de dados (leakage)
     audit = PlantIDGroupSplitter.audit_data_leakage(train_samples, val_samples)
     print(f" -> Amostras de Treino: {audit['train_sample_count']} (Plantas: {audit['train_plant_count']})")
     print(f" -> Amostras de Validação: {audit['val_sample_count']} (Plantas: {audit['val_plant_count']})")
     print(f" -> Plantas Vazadas (Data Leakage): {audit['leaked_plant_count']}")
     print(f" -> Integridade Científica: {'✅ APROVADA (ZERO VAZAMENTO)' if audit['is_scientifically_sound'] else '❌ FALHA'}")
 
-    # 3. Export images and annotations
+    # 3. Exporta imagens e anotações
     print("\n[3/3] Exportando arquivos no formato YOLO (.txt) e COCO (.json)...")
     sample_to_img = {s.sample_id: img for s, img in zip(samples, images)}
 
-    # Save Train partition
+    # Salva a partição de Treino
     for s in train_samples:
         img = sample_to_img[s.sample_id]
         img_path = train_img_dir / f"{s.sample_id}.jpg"
@@ -87,7 +87,7 @@ def main():
         h, w = img.shape[:2]
         YOLOParser.save_annotation(s.ground_truth, lbl_path, img_width=w, img_height=h)
 
-    # Save Val partition
+    # Salva a partição de Validação
     for s in val_samples:
         img = sample_to_img[s.sample_id]
         img_path = val_img_dir / f"{s.sample_id}.jpg"
@@ -97,12 +97,12 @@ def main():
         h, w = img.shape[:2]
         YOLOParser.save_annotation(s.ground_truth, lbl_path, img_width=w, img_height=h)
 
-    # Save YOLO data.yaml
+    # Salva data.yaml do YOLO
     yaml_path = dataset_dir / "data.yaml"
     YOLOParser.create_dataset_yaml(yaml_path, dataset_root=dataset_dir)
     print(f" -> Arquivo de configuração YOLO salvo em: {yaml_path}")
 
-    # Save COCO JSON
+    # Salva JSON COCO
     COCOParser.export_samples_to_coco(train_samples, dataset_dir / "annotations_train_coco.json")
     COCOParser.export_samples_to_coco(val_samples, dataset_dir / "annotations_val_coco.json")
     print(f" -> Anotações COCO salvas em: {dataset_dir}")

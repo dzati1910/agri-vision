@@ -1,9 +1,9 @@
 """
-Interactive Agricultural Computer Vision Dashboard.
-IFSertãoPE - High-Resolution Planococcus citri Detection & SPAD-502 Sensor Fusion.
+Dashboard Interativo de Visão Computacional Agrícola.
+IFSertãoPE - Detecção de Planococcus citri em Alta Resolução & Fusão Sensorial SPAD-502.
 
-Backend: PyTorch + Ultralytics YOLOv8 / SAHI Tiling Engine.
-Optimized for Responsive Desktop and Mobile (Samsung Galaxy S25) viewing.
+Backend: PyTorch + Ultralytics YOLOv8 / Motor de Tiling SAHI.
+Otimizado para visualização responsiva em Desktop e Mobile (Samsung Galaxy S25).
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ import cv2
 import streamlit as st
 from PIL import Image
 
-# Ensure project root is in sys.path
+# Garante que a raiz do projeto esteja no sys.path
 PROJECT_ROOT = Path(__file__).resolve().parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
@@ -34,7 +34,7 @@ from src.utils.memory_profiler import MemoryProfiler
 
 
 # ---------------------------------------------------------
-# Streamlit UI Configuration
+# Configuração da UI do Streamlit
 # ---------------------------------------------------------
 st.set_page_config(
     page_title="AgriVision | Detecção de Pragas em Alta Resolução",
@@ -43,17 +43,17 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Custom CSS for polished, responsive mobile/desktop UI
+# CSS customizado para UI responsiva e polida em mobile/desktop
 st.markdown("""
 <style>
-    /* Responsive container adjustments */
+    /* Ajustes responsivos do container */
     .main .block-container {
         padding-top: 1.5rem;
         padding-bottom: 2rem;
         max-width: 95%;
     }
     
-    /* Metrics cards styling */
+    /* Estilização dos cartões de métricas */
     .metric-card {
         background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
         border: 1px solid #334155;
@@ -87,7 +87,7 @@ st.markdown("""
     .badge-moderate { background-color: #9a3412; color: #fdba74; }
     .badge-critical { background-color: #991b1b; color: #fca5a5; }
 
-    /* Mobile media query */
+    /* Media query para mobile */
     @media (max-width: 768px) {
         .main .block-container {
             padding-left: 0.8rem;
@@ -104,8 +104,8 @@ st.markdown("""
 @st.cache_resource
 def load_detector_backend(use_pytorch_yolo: bool = True, model_name: Optional[str] = None):
     """
-    Initializes detection backend.
-    Supports either PyTorch YOLOv8 (trained on Planococcus citri) or Reference Morphological Detector.
+    Inicializa o backend de detecção.
+    Suporta PyTorch YOLOv8 (treinado em Planococcus citri) ou Detector Morfológico de Referência.
     """
     if use_pytorch_yolo:
         target_model = model_name
@@ -122,7 +122,7 @@ def load_detector_backend(use_pytorch_yolo: bool = True, model_name: Optional[st
 
 @st.cache_data
 def get_preset_samples():
-    """Generates benchmark samples for instant evaluation."""
+    """Gera amostras de benchmark para avaliação instantânea."""
     generator = SyntheticVinePestGenerator(seed=101)
     samples = {}
     for treatment, label in [
@@ -146,7 +146,7 @@ def main():
     st.markdown("## 🍇 AgriVision: Detecção de Pragas Milimétricas em Ultra-Resolução")
     st.caption("Pesquisa Aplicada IFSertãoPE | Fatiamento SAHI vs Redimensionamento Convencional | Fusão Sensorial SPAD-502")
 
-    # Sidebar Controls
+    # Controles da Barra Lateral
     st.sidebar.header("⚙️ Painel de Controle")
 
     model_type = st.sidebar.radio(
@@ -164,7 +164,7 @@ def main():
     nms_iou = st.sidebar.slider("Limiar de Supressão (IoU NMS):", min_value=0.20, max_value=0.70, value=0.45, step=0.05)
     evaluate_macro = st.sidebar.checkbox("Incluir Passada Macro de Imagem Inteira", value=False)
 
-    # Input Image Selection
+    # Seleção da Imagem de Entrada
     input_source = st.sidebar.radio("Fonte da Imagem:", ["Galeria de Amostras de Campo (IFSertãoPE)", "Fazer Upload (Galaxy S25 / Foto)"])
 
     presets = get_preset_samples()
@@ -193,15 +193,15 @@ def main():
 
     h, w = img_bgr.shape[:2]
 
-    # Execution Button
+    # Botão de Execução
     run_btn = st.sidebar.button("🚀 Processar Imagem com SAHI & YOLO", type="primary", use_container_width=True)
 
-    # Pipeline Setup
+    # Configuração do Pipeline
     slicer = SAHISlicer(slice_height=slice_size, slice_width=slice_size, overlap_height_ratio=overlap_ratio, overlap_width_ratio=overlap_ratio)
     sahi_pipeline = HyperInferencePipeline(detector=detector, slicer=slicer, global_nms_iou=nms_iou, use_box_fusion=True)
     resize_pipeline = StandardResizePipeline(detector=detector)
 
-    # Encapsulate inference in session_state so slider adjustments don't trigger expensive re-inference on 50MP images
+    # Encapsula a inferência em session_state para que ajustes nos sliders não disparem reinferência custosa em imagens de 50MP
     cache_key = f"{plant_id}_{slice_size}_{overlap_ratio}_{conf_thresh}_{nms_iou}_{evaluate_macro}_{use_yolo}"
     image_changed = st.session_state.get("current_plant_id") != plant_id
     needs_recompute = ("inference_cache" not in st.session_state) or run_btn or image_changed
@@ -232,7 +232,7 @@ def main():
     spad_val = cached["spad_val"]
     h, w = display_img.shape[:2]
 
-    # Native 1:1 optical zoom crop inspector in sidebar
+    # Inspetor de recorte com zoom óptico nativo 1:1 na barra lateral
     st.sidebar.markdown("---")
     st.sidebar.subheader("🔬 Inspetor de Zoom Óptico 1:1")
     zoom_active = st.sidebar.checkbox("Ativar Lupa Óptica 1:1", value=True)
@@ -282,10 +282,10 @@ def main():
             use_container_width=True
         )
 
-    # Fitosanitary Diagnosis
+    # Diagnóstico Fitossanitário
     diagnosis = AgronomicPestAnalyzer.evaluate_sample_severity(len(sahi_result.detections), spad_val)
 
-    # Phytosanitary CSV Report Generation
+    # Geração do Relatório CSV Fitossanitário
     report_columns = [
         "detection_id", "plant_id", "class_id", "class_name", "confidence",
         "xmin", "ymin", "xmax", "ymax", "width", "height", "area_px2",
@@ -324,7 +324,7 @@ def main():
     )
 
     # ---------------------------------------------------------
-    # Top KPI Cards
+    # Cartões de KPI Superiores
     # ---------------------------------------------------------
     kpi_col1, kpi_col2, kpi_col3, kpi_col4 = st.columns(4)
 
@@ -377,7 +377,7 @@ def main():
         """, unsafe_allow_html=True)
 
     # ---------------------------------------------------------
-    # Visual Comparison Section (Mobile & Desktop Friendly)
+    # Seção de Comparação Visual (Amigável para Mobile e Desktop)
     # ---------------------------------------------------------
     st.markdown("### 🔍 Comparativo Visual: Detecção Direta vs SAHI Tiling")
     
@@ -402,7 +402,7 @@ def main():
         st.image(cv2.cvtColor(grid_annotated, cv2.COLOR_BGR2RGB), use_container_width=True, caption=f"Canvas fatiado em {len(windows)} janelas com sobreposição de {int(overlap_ratio*100)}%.")
 
     # ---------------------------------------------------------
-    # Technical & Agronomic Breakdown
+    # Detalhamento Técnico e Agronômico
     # ---------------------------------------------------------
     tab_agro, tab_tech, tab_memory = st.tabs(["🌾 Recomendação Fitossanitária", "⚡ Estatísticas Técnicas", "🧠 Arquitetura de Memória (C/Python)"])
 
@@ -410,7 +410,7 @@ def main():
         st.markdown(f"**Recomendação de Manejo Integrado (MIP):**")
         st.info(diagnosis.recommended_control)
 
-        # Pest breakdown by stages
+        # Distribuição de pragas por estágio
         nymphs = sum(1 for d in sahi_result.detections if d.class_id == 0)
         adults = sum(1 for d in sahi_result.detections if d.class_id == 1)
         ovisacs = sum(1 for d in sahi_result.detections if d.class_id == 2)

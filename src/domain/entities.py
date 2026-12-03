@@ -1,6 +1,6 @@
 """
-Domain Entities for Agricultural Computer Vision Portfolio.
-Implements robust, immutable value objects following Clean Architecture and SOLID principles.
+Entidades de Domínio para o Portfólio de Visão Computacional Agrícola.
+Implementa value objects robustos e imutáveis seguindo princípios de Clean Architecture e SOLID.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ import numpy as np
 
 
 class PestClass(str, Enum):
-    """Target pest categories according to agricultural entomology."""
+    """Categorias de pragas-alvo conforme a entomologia agrícola."""
     NYMPH = "planococcus_citri_nymph"
     ADULT = "planococcus_citri_adult"
     OVISAC = "planococcus_citri_ovisac"
@@ -20,11 +20,11 @@ class PestClass(str, Enum):
 @dataclass(frozen=True, slots=True)
 class BoundingBox:
     """
-    Immutable Value Object representing an axis-aligned bounding box.
-    Coordinates are stored in absolute pixel space: (xmin, ymin, xmax, ymax).
+    Value Object imutável que representa uma bounding box alinhada aos eixos.
+    As coordenadas são armazenadas no espaço absoluto de pixels: (xmin, ymin, xmax, ymax).
     
-    Analogy to C:
-    Equivalent to a contiguous struct with 4 float64 fields:
+    Analogia em C:
+    Equivalente a uma struct contígua com 4 campos float64:
     typedef struct { double xmin, ymin, xmax, ymax; } BoundingBox;
     """
     xmin: float
@@ -40,42 +40,42 @@ class BoundingBox:
 
     @property
     def width(self) -> float:
-        """Width in pixels."""
+        """Largura em pixels."""
         return self.xmax - self.xmin
 
     @property
     def height(self) -> float:
-        """Height in pixels."""
+        """Altura em pixels."""
         return self.ymax - self.ymin
 
     @property
     def area(self) -> float:
-        """Surface area in pixel squared."""
+        """Área da superfície em pixels quadrados."""
         return max(0.0, self.width) * max(0.0, self.height)
 
     @property
     def center(self) -> Tuple[float, float]:
-        """(cx, cy) centroid coordinates."""
+        """Coordenadas (cx, cy) do centroide."""
         return (self.xmin + self.xmax) / 2.0, (self.ymin + self.ymax) / 2.0
 
     @property
     def aspect_ratio(self) -> float:
-        """Width / Height ratio."""
+        """Razão Largura / Altura."""
         h = self.height
         return self.width / h if h > 0 else 0.0
 
     def to_xyxy(self) -> Tuple[float, float, float, float]:
-        """Returns (xmin, ymin, xmax, ymax)."""
+        """Retorna (xmin, ymin, xmax, ymax)."""
         return self.xmin, self.ymin, self.xmax, self.ymax
 
     def to_xywh(self) -> Tuple[float, float, float, float]:
-        """Returns (xmin, ymin, width, height) in absolute pixels."""
+        """Retorna (xmin, ymin, width, height) em pixels absolutos."""
         return self.xmin, self.ymin, self.width, self.height
 
     def to_yolo(self, img_width: int, img_height: int) -> Tuple[float, float, float, float]:
         """
-        Normalizes coordinates to YOLO format: (norm_cx, norm_cy, norm_w, norm_h).
-        Values are clamped between 0.0 and 1.0.
+        Normaliza coordenadas para o formato YOLO: (norm_cx, norm_cy, norm_w, norm_h).
+        Os valores são limitados entre 0.0 e 1.0.
         """
         if img_width <= 0 or img_height <= 0:
             raise ValueError("Image dimensions must be positive integers.")
@@ -89,7 +89,7 @@ class BoundingBox:
     @classmethod
     def from_yolo(cls, norm_cx: float, norm_cy: float, norm_w: float, norm_h: float,
                   img_width: int, img_height: int) -> BoundingBox:
-        """Constructs BoundingBox from normalized YOLO coordinates."""
+        """Constrói uma BoundingBox a partir de coordenadas YOLO normalizadas."""
         if img_width <= 0 or img_height <= 0:
             raise ValueError(f"Image dimensions must be positive integers, got: {img_width}x{img_height}")
         if norm_w < 0.0 or norm_h < 0.0:
@@ -106,11 +106,11 @@ class BoundingBox:
 
     @classmethod
     def from_xywh(cls, x: float, y: float, w: float, h: float) -> BoundingBox:
-        """Constructs BoundingBox from top-left (x, y) and dimensions (w, h)."""
+        """Constrói uma BoundingBox a partir do canto superior esquerdo (x, y) e das dimensões (w, h)."""
         return cls(xmin=x, ymin=y, xmax=x + w, ymax=y + h)
 
     def clip(self, max_width: int, max_height: int) -> BoundingBox:
-        """Clips coordinates to fit within [0, max_width] and [0, max_height]."""
+        """Recorta as coordenadas para caber em [0, max_width] e [0, max_height]."""
         if max_width <= 0 or max_height <= 0:
             raise ValueError(f"Clipping bounds must be positive, got max_width={max_width}, max_height={max_height}")
         c_xmin = max(0.0, min(float(max_width), self.xmin))
@@ -120,7 +120,7 @@ class BoundingBox:
         return BoundingBox(xmin=c_xmin, ymin=c_ymin, xmax=max(c_xmin, c_xmax), ymax=max(c_ymin, c_ymax))
 
     def translate(self, dx: float, dy: float) -> BoundingBox:
-        """Translates the bounding box by (dx, dy). Used in SAHI coordinate re-projection."""
+        """Translada a bounding box por (dx, dy). Usado na reprojeção de coordenadas do SAHI."""
         return BoundingBox(
             xmin=self.xmin + dx,
             ymin=self.ymin + dy,
@@ -129,7 +129,7 @@ class BoundingBox:
         )
 
     def intersection(self, other: BoundingBox) -> float:
-        """Calculates area of intersection with another box in pixels squared."""
+        """Calcula a área de interseção com outra box em pixels quadrados."""
         ixmin = max(self.xmin, other.xmin)
         iymin = max(self.ymin, other.ymin)
         ixmax = min(self.xmax, other.xmax)
@@ -139,13 +139,13 @@ class BoundingBox:
         return w * h
 
     def intersects(self, other: BoundingBox) -> bool:
-        """Returns True if this box overlaps with another box by any positive area."""
+        """Retorna True se esta box se sobrepõe a outra box com qualquer área positiva."""
         return self.intersection(other) > 0.0
 
     def iou(self, other: BoundingBox) -> float:
         """
-        Calculates Intersection-over-Union (Jaccard Index) with another box.
-        Formula: IoU = Area(A ∩ B) / Area(A ∪ B)
+        Calcula Intersection-over-Union (Índice de Jaccard) com outra box.
+        Fórmula: IoU = Area(A ∩ B) / Area(A ∪ B)
         """
         inter_area = self.intersection(other)
         union_area = self.area + other.area - inter_area
@@ -157,7 +157,7 @@ class BoundingBox:
 @dataclass(frozen=True, slots=True)
 class Detection:
     """
-    Immutable representation of an object detection candidate.
+    Representação imutável de um candidato de detecção de objeto.
     """
     bbox: BoundingBox
     class_id: int
@@ -169,7 +169,7 @@ class Detection:
             raise ValueError(f"Confidence score must be in [0, 1], got {self.confidence}")
 
     def with_offset(self, dx: float, dy: float) -> Detection:
-        """Returns a new Detection with translated bounding box coordinates."""
+        """Retorna uma nova Detection com coordenadas da bounding box transladadas."""
         return Detection(
             bbox=self.bbox.translate(dx, dy),
             class_id=self.class_id,
@@ -181,8 +181,8 @@ class Detection:
 @dataclass(frozen=True, slots=True)
 class TileWindow:
     """
-    Defines a spatial slice/crop within a high-resolution image.
-    Follows NumPy matrix slicing convention: img[ymin:ymax, xmin:xmax].
+    Define uma fatia/recorte espacial dentro de uma imagem de alta resolução.
+    Segue a convenção de fatiamento de matrizes NumPy: img[ymin:ymax, xmin:xmax].
     """
     tile_id: int
     xmin: int
@@ -202,8 +202,8 @@ class TileWindow:
 @dataclass
 class LeafSample:
     """
-    Represents an agronomic visual sample with multimodal sensor readings.
-    Connects Computer Vision detections with physiological plant data.
+    Representa uma amostra visual agronômica com leituras multimodais de sensor.
+    Conecta detecções de Visão Computacional com dados fisiológicos da planta.
     """
     sample_id: str
     plant_id: str

@@ -1,4 +1,4 @@
-# Byte-compiled / optimized / DLL files
+# Arquivos compilados em bytecode / otimizados / DLLs
 __pycache__/
 *.py[cod]
 *$py.class
@@ -8,14 +8,14 @@ __pycache__/
 .coverage
 htmlcov/
 
-# Environments
+# Ambientes virtuais
 .venv
 .venv/
 env/
 venv/
 ENV/
 
-# Output images / checkpoints / runs / generated datasets
+# Imagens de saída / checkpoints / execuções / datasets gerados
 *.pt
 *.onnx
 *.onnx.data
@@ -24,7 +24,8 @@ runs/
 /output/
 /data/
 
-# OS and IDE files
+# Arquivos de SO e IDE
 .DS_Store
 Thumbs.db
 .idea/
+.vscode
